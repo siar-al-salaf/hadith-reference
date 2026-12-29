@@ -118,31 +118,25 @@
         .replace(/"/g, '&quot;');
     }
 
-    // استخراج الاسم المختصر دون الأب أو النسب الطويل
+    // استخراج اسم الراوي دون الأب أو النسب الطويل
     function getShortName(id, narrator) {
-      if (id === 'prophet_muhammad') return 'رسول الله ﷺ';
+      if (id === 'prophet_muhammad') return 'النبي ﷺ';
       if (narrator?.short_name) return narrator.short_name;
 
       const full = (narrator?.name || id || '').trim();
       if (!full) return id;
 
-      // لو كان الاسم يبدأ بكنية مثل (أبو فلان) نُبقي الكنية
+      // إبقاء الكنية إذا بدأت بها مثل (أبو هريرة / أم سلمة)
       const kunyaMatch = full.match(/^(أبو|أبا|أبي|أم)\s+\S+/u);
       if (kunyaMatch) return kunyaMatch[0];
 
-      // نحذف ما بعد (بن / بنت / ابن)
+      // إزالة ما بعد (بن / بنت / ابن)
       const beforeBin = full.split(/\s+(?:بن|بنت|ابن)\s+/u)[0].trim();
       const words = beforeBin.split(/\s+/);
 
-      // إذا كان أول كلمتين (عبد الله / عبد الرحمن / عبد العزيز) نُبقيهما معاً
+      // إبقاء المركب الإضافي مثل (عبد الله / عبد الرحمن)
       if (words.length >= 2 && /^(عبد|عبيد)$/u.test(words[0])) {
         return `${words[0]} ${words[1]}`;
-      }
-
-      // لو وُجد لقب أو شهرة في النهاية مثل (الحميدي) بعد (بن ...)
-      const afterBinMatch = full.match(/\s+(?:بن|بنت|ابن)\s+\S+\s+(\S+)$/u);
-      if (afterBinMatch && words.length === 1) {
-        return afterBinMatch[1];
       }
 
       return words[0] || full;
@@ -214,21 +208,17 @@
 
       container.innerHTML = filtered.map(h => {
         const isnad = h.isnad || [];
-        const firstId = isnad[0];
-        let isnadHtml = '—';
-
-        if (firstId) {
-          const narrator = narratorsMap[firstId];
-          const shortName = getShortName(firstId, narrator);
-          const tierClass = getNarratorTierClass(firstId, narrator);
-          const countHint = isnad.length > 1 ? ` (${isnad.length} رواة)` : '';
-          isnadHtml = `
-            <button type="button" class="narrator-link ${tierClass}" data-narrator-id="${escapeHtml(firstId)}" data-hadith-num="${escapeHtml(h.number ?? '')}">
+        const isnadItems = isnad.map((id, idx) => {
+          const narrator = narratorsMap[id];
+          const shortName = getShortName(id, narrator);
+          const tierClass = getNarratorTierClass(id, narrator);
+          const sep = idx < isnad.length - 1 ? '<span class="arrow">←</span>' : '';
+          return `
+            <button type="button" class="narrator-link ${tierClass}" data-narrator-id="${escapeHtml(id)}" data-hadith-num="${escapeHtml(h.number ?? '')}" title="${escapeHtml(narrator?.name || id)}">
               ${escapeHtml(shortName)}
-            </button>
-            <span class="arrow" style="font-size:0.82rem;">${escapeHtml(countHint)}</span>
+            </button>${sep}
           `;
-        }
+        }).join('');
 
         const grade = h.grade?.status || 'unknown';
         const text = showTashkeel
@@ -241,7 +231,7 @@
               <div class="meta">حديث رقم ${h.number}${h.chapter_title ? ` — ${escapeHtml(h.chapter_title)}` : ''}</div>
               <span class="badge">${escapeHtml(grade)}</span>
             </div>
-            <div class="isnad"><strong>الراوي:</strong> ${isnadHtml}</div>
+            <div class="isnad"><strong>الإسناد:</strong> ${isnadItems || '—'}</div>
             <p class="hadith-text">${escapeHtml(text)}</p>
           </article>
         `;
