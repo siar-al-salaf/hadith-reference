@@ -173,6 +173,79 @@ input:focus {
   font-weight: 600;
 }
 
+/* قائمة الثلاث نقاط داخل بطاقة الحديث (وضع الأدمن) */
+.card-actions {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dots-btn {
+  background: #f1f5f9;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dots-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.dots-menu {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  min-width: 205px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+  padding: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 900;
+}
+
+.dots-menu.open {
+  display: flex;
+}
+
+.dots-menu button {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+  text-align: right;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dots-menu button:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.dots-menu button.danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 /* صندوق الرواة */
 .isnad {
   background: #f7fbfa;
@@ -228,28 +301,30 @@ input:focus {
 /* تصغير صندوق الرواة وأزراره على الهاتف فقط */
 @media (max-width: 767px) {
   .isnad {
-    padding: 8px 10px;
-    margin-bottom: 12px;
-    border-radius: 11px;
+    padding: 6px 8px;
+    margin-bottom: 10px;
+    border-radius: 9px;
     border-right-width: 3px;
-    font-size: 0.78rem;
-    gap: 4px;
+    font-size: 0.68rem;
+    line-height: 1.3;
+    gap: 3px;
   }
 
   .isnad strong {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     margin-left: 2px;
   }
 
   .narrator-link {
-    padding: 3px 8px;
-    border-radius: 7px;
-    font-size: 0.76rem;
-    line-height: 1.35;
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 0.62rem;
+    line-height: 1.25;
+    max-width: 100%;
   }
 
   .arrow {
-    font-size: 0.78rem;
+    font-size: 0.64rem;
   }
 }
 
@@ -303,7 +378,7 @@ input:focus {
   color: var(--muted);
 }
 
-/* نافذة ترجمة الراوي */
+/* نافذة ترجمة الراوي ونافذة التعديل */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -322,11 +397,14 @@ input:focus {
 .modal {
   width: 100%;
   max-width: min(540px, 94vw);
+  max-height: 90vh;
   background: var(--surface);
   border-radius: 16px;
   border: 1px solid var(--border);
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .modal-head {
@@ -357,6 +435,7 @@ input:focus {
 
 .modal-body {
   padding: clamp(14px, 2.4vw, 22px);
+  overflow-y: auto;
 }
 
 .bio-row {
@@ -373,6 +452,71 @@ input:focus {
   color: var(--muted);
   font-weight: 600;
   margin-left: 6px;
+}
+
+/* عناصر التحرير في لوحة الإدارة */
+.edit-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .edit-grid.two-col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field-label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 4px;
+}
+
+textarea.edit-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Amiri', 'IBM Plex Sans Arabic', serif;
+  font-size: 1.15rem;
+  line-height: 1.9;
+  color: var(--hadith-text);
+  background: #fff;
+  resize: vertical;
+}
+
+.isnad-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.isnad-edit-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.small-btn {
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.small-btn.primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
 }
 
 @media (max-width: 480px) {
