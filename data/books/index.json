@@ -1,0 +1,13 @@
+{
+  "updated_at": "2026-12-29",
+  "books": [
+    {
+      "book_id": "bukhari",
+      "title": "الجامع المسند الصحيح المختصر من أمور رسول الله صلى الله عليه وسلم وسننه وأيامه (صحيح البخاري)",
+      "author_id": "al_bukhari",
+      "path": "data/books/bukhari.json",
+      "hadith_count": 1,
+      "status": "sample"
+    }
+  ]
+}
