@@ -199,8 +199,8 @@
               <div class="meta">حديث رقم ${h.number}${h.chapter_title ? ` — ${escapeHtml(h.chapter_title)}` : ''}</div>
               <span class="badge">${escapeHtml(grade)}</span>
             </div>
-            <p class="hadith-text">${escapeHtml(text)}</p>
             <div class="isnad"><strong>الإسناد:</strong> ${isnadItems || '—'}</div>
+            <p class="hadith-text">${escapeHtml(text)}</p>
           </article>
         `;
       }).join('');
