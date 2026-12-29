@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hadith Collection Schema",
+  "type": "object",
+  "required": ["book_id", "title", "author_id", "hadiths"],
+  "properties": {
+    "book_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "author_id": { "type": "string", "minLength": 1 },
+    "hadiths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "number", "arabic_text", "plain_text", "isnad", "grade"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "chapter_id": { "type": "string" },
+          "chapter_title": { "type": "string" },
+          "number": { "type": "integer", "minimum": 1 },
+          "arabic_text": { "type": "string", "minLength": 1 },
+          "plain_text": { "type": "string", "minLength": 1 },
+          "isnad": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "grade": {
+            "type": "object",
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["sahih", "hasan", "daif", "mawdu", "unknown"]
+              },
+              "source": { "type": "string" }
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}
