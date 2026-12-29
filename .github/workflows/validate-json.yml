@@ -1,0 +1,30 @@
+name: Validate JSON Data
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON syntax
+        run: |
+          python -c '
+          import glob, json, sys
+          files = glob.glob("data/**/*.json", recursive=True) + glob.glob("schemas/**/*.json", recursive=True)
+          for path in files:
+              with open(path, encoding="utf-8") as f:
+                  json.load(f)
+          print(f"Validated {len(files)} JSON files successfully.")
+          '
