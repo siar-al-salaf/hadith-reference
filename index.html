@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مرجع الحديث النبوي</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background: #f7f8fa; color: #1f2937; line-height: 1.8; }
+    header { background: #0f766e; color: #fff; padding: 24px; border-radius: 12px; margin-bottom: 20px; }
+    header h1 { margin: 0 0 8px; }
+    .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    input, select { padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; flex: 1; min-width: 200px; }
+    .card { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .meta { font-size: 14px; color: #0f766e; font-weight: 600; margin-bottom: 8px; }
+    .text { font-size: 19px; margin: 10px 0; }
+    .isnad { background: #f0fdfa; padding: 10px 14px; border-radius: 8px; font-size: 14px; color: #115e59; margin-top: 12px; }
+    .badge { display: inline-block; background: #e5e7eb; color: #374151; padding: 2px 10px; border-radius: 999px; font-size: 12px; margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>مرجع الحديث النبوي</h1>
+    <p>قاعدة بيانات مفتوحة المصدر للأحاديث النبوية والأسانيد وتراجم الرواة</p>
+  </header>
+
+  <div class="controls">
+    <select id="bookSelect"></select>
+    <input type="text" id="searchInput" placeholder="ابحث في نص الحديث..." />
+  </div>
+
+  <div id="hadithList">جاري التحميل...</div>
+
+  <script>
+    let narratorsMap = {};
+    let currentHadiths = [];
+
+    async function init() {
+      try {
+        const [indexRes, narratorsRes] = await Promise.all([
+          fetch('data/books/index.json'),
+          fetch('data/narrators/narrators.json')
+        ]);
+        const indexData = await indexRes.json();
+        const narrators = await narratorsRes.json();
+        narrators.forEach(n => { narratorsMap[n.id] = n.name; });
+
+        const select = document.getElementById('bookSelect');
+        indexData.books.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.path;
+          opt.textContent = `${b.title} (${b.hadith_count})`;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener('change', () => loadBook(select.value));
+        document.getElementById('searchInput').addEventListener('input', renderHadiths);
+
+        if (indexData.books.length > 0) {
+          await loadBook(indexData.books[0].path);
+        }
+      } catch (err) {
+        document.getElementById('hadithList').textContent = 'حدث خطأ أثناء تحميل البيانات.';
+      }
+    }
+
+    async function loadBook(path) {
+      const res = await fetch(path);
+      const book = await res.json();
+      currentHadiths = book.hadiths || [];
+      renderHadiths();
+    }
+
+    function renderHadiths() {
+      const q = document.getElementById('searchInput').value.trim();
+      const container = document.getElementById('hadithList');
+      const filtered = currentHadiths.filter(h =>
+        !q || (h.plain_text && h.plain_text.includes(q)) || (h.arabic_text && h.arabic_text.includes(q))
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="card">لا توجد أحاديث مطابقة للبحث.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(h => {
+        const isnadNames = (h.isnad || []).map(id => narratorsMap[id] || id).join(' ← ');
+        const grade = h.grade?.status || 'unknown';
+        return `
+          <div class="card">
+            <div class="meta">حديث رقم ${h.number} — ${h.chapter_title || ''} <span class="badge">${grade}</span></div>
+            <div class="text">${h.arabic_text}</div>
+            <div class="isnad"><strong>الإسناد:</strong> ${isnadNames}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>
