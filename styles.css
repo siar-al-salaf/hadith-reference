@@ -167,20 +167,12 @@ input:focus {
   font-weight: 600;
 }
 
-.hadith-text {
-  font-family: 'Amiri', 'IBM Plex Sans Arabic', serif;
-  font-size: 1.55rem;
-  line-height: 2.25;
-  color: var(--hadith-text);
-  margin: 0 0 14px;
-  text-align: justify;
-}
-
 .isnad {
   background: #f7fbfa;
   border-right: 4px solid var(--primary);
   border-radius: 10px;
   padding: 12px 14px;
+  margin-bottom: 14px;
   font-size: 0.92rem;
   color: #274441;
   display: flex;
@@ -192,6 +184,15 @@ input:focus {
 .isnad strong {
   color: var(--primary-dark);
   margin-left: 4px;
+}
+
+.hadith-text {
+  font-family: 'Amiri', 'IBM Plex Sans Arabic', serif;
+  font-size: 1.55rem;
+  line-height: 2.25;
+  color: var(--hadith-text);
+  margin: 0;
+  text-align: justify;
 }
 
 .narrator-link {
@@ -206,7 +207,7 @@ input:focus {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-/* ألوان طبقات الرواة (تُستخدم في الإسناد وفي مفتاح الألوان) */
+/* ألوان طبقات الرواة */
 .tier-prophet {
   background: #fef9c3;
   border-color: #eab308;
