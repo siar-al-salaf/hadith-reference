@@ -364,25 +364,44 @@
     }
 
     function openNarratorModal(id) {
-      const n = narratorsMap[id];
-      const titleEl = document.getElementById('modalTitle');
-      const bodyEl = document.getElementById('modalBody');
+  const n = narratorsMap[id];
+  const titleEl = document.getElementById('modalTitle');
+  const bodyEl = document.getElementById('modalBody');
 
-      if (!n) {
-        titleEl.textContent = 'ترجمة الراوي';
-        bodyEl.innerHTML = `<div class="bio-row">لا توجد ترجمة مسجلة للمعرّف: <code>${escapeHtml(id)}</code></div>`;
-      } else {
-        titleEl.textContent = n.name || id;
-        const death = n.death_year_hijri ? `${n.death_year_hijri} هـ` : 'غير مذكور';
-        const sources = Array.isArray(n.sources) && n.sources.length ? n.sources.join('، ') : 'غير مذكور';
-        bodyEl.innerHTML = `
-          <div class="bio-row"><span class="bio-label">الكنية:</span> ${escapeHtml(n.kunya || '—')}</div>
-          <div class="bio-row"><span class="bio-label">الوفاة:</span> ${escapeHtml(death)}</div>
-          <div class="bio-row"><span class="bio-label">الطبقة:</span> ${escapeHtml(n.generation || '—')}</div>
-          <div class="bio-row"><span class="bio-label">الرتبة:</span> ${escapeHtml(n.rank || '—')}</div>
-          <div class="bio-row"><span class="bio-label">المصادر:</span> ${escapeHtml(sources)}</div>
-        `;
+  if (id === 'prophet_muhammad') {
+    titleEl.textContent = 'رسول الله ﷺ';
+    bodyEl.innerHTML = `
+      <div class="bio-row"><span class="bio-label">الصفة:</span> خاتم الأنبياء والمرسلين ﷺ</div>
+      <div class="bio-row"><span class="bio-label">الكنية:</span> أبو القاسم</div>
+      <div class="bio-row"><span class="bio-label">المصدر:</span> ${escapeHtml((n?.sources || []).join('، ') || 'الكتب الستة')}</div>
+    `;
+    document.getElementById('narratorModal').classList.add('open');
+    return;
+  }
+
+  if (!n) {
+    titleEl.textContent = 'ترجمة الراوي';
+    bodyEl.innerHTML = `<div class="bio-row">لا توجد ترجمة مسجلة للمعرّف: <code>${escapeHtml(id)}</code></div>`;
+  } else {
+    titleEl.textContent = n.name || id;
+    const death = n.death_year_hijri ? `${n.death_year_hijri} هـ` : 'غير مذكور';
+    const sources = Array.isArray(n.sources) && n.sources.length ? n.sources.join('، ') : 'غير مذكور';
+    bodyEl.innerHTML = `
+      <div class="bio-row"><span class="bio-label">الكنية:</span> ${escapeHtml(n.kunya || '—')}</div>
+      <div class="bio-row"><span class="bio-label">الوفاة:</span> ${escapeHtml(death)}</div>
+      <div class="bio-row"><span class="bio-label">الطبقة:</span> ${escapeHtml(n.generation || '—')}</div>
+      <div class="bio-row"><span class="bio-label">الرتبة:</span> ${escapeHtml(n.rank || '—')}</div>
+      <div class="bio-row"><span class="bio-label">المصادر:</span> ${escapeHtml(sources)}</div>
+    `;
+  }
+
+  document.getElementById('narratorModal').classList.add('open');
+}
+
+      
+
       }
+     
 
       document.getElementById('narratorModal').classList.add('open');
     }
