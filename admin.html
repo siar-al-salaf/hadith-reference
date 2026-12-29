@@ -3,272 +3,627 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة التحكم - مرجع الحديث النبوي</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 0 auto; padding: 20px; background: #f3f4f6; color: #1f2937; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; }
-    h1, h2 { margin-top: 0; color: #0f766e; }
-    label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 14px; }
-    input, textarea, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; box-sizing: border-box; font-family: inherit; }
-    textarea { min-height: 85px; }
-    button { background: #0f766e; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 14px; width: 100%; font-weight: 600; }
-    button:hover { background: #115e59; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn { width: auto; background: #e5e7eb; color: #1f2937; margin-top: 0; padding: 10px 16px; }
-    .tab-btn.active { background: #0f766e; color: #fff; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .status { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-size: 14px; }
-    .ok { background: #d1fae5; color: #065f46; display: block; }
-    .err { background: #fee2e2; color: #991b1b; display: block; }
-    .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
-  </style>
+  <title>لوحة الإدارة — مرجع الحديث النبوي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="card">
-    <h1>لوحة التحكم — مرجع الحديث النبوي</h1>
-    <p class="hint">تُحفظ بيانات الاتصال في متصفحك فقط. عند الانتهاء من الإدخال احذف <code>admin.html</code> من المستودع.</p>
-    <label>Owner</label>
-    <input id="owner" placeholder="مثال: siar-al-salaf" />
-    <label>Repo</label>
-    <input id="repo" value="hadith-reference" />
-    <label>GitHub Token</label>
-    <input id="token" type="password" placeholder="ghp_..." />
+  <div class="container">
+    <header>
+      <h1>لوحة الإدارة — مرجع الحديث النبوي</h1>
+      <p>إضافة وتعديل وحذف كلي أو ضمني للأحاديث والرواة والكتب والأبواب</p>
+    </header>
+
+    <!-- شاشة تسجيل الدخول -->
+    <section id="loginSection" class="card">
+      <div class="card-head">
+        <div class="meta">تسجيل دخول المشرف</div>
+      </div>
+      <div class="edit-grid two-col">
+        <div>
+          <label class="field-label" for="ownerInput">صاحب المستودع (Owner)</label>
+          <input id="ownerInput" type="text" placeholder="مثال: al-salaf" />
+        </div>
+        <div>
+          <label class="field-label" for="repoInput">اسم المستودع (Repo)</label>
+          <input id="repoInput" type="text" placeholder="مثال: hadith-reference" />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label class="field-label" for="tokenInput">GitHub Personal Access Token (صلاحية Contents Read/Write)</label>
+        <input id="tokenInput" type="password" placeholder="ghp_..." />
+      </div>
+      <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="loginBtn" class="toggle-btn active" type="button" style="width:auto;padding:10px 20px;">دخول</button>
+        <a href="index.html" class="toggle-btn" style="width:auto;text-decoration:none;padding:10px 16px;">العودة للواجهة</a>
+      </div>
+    </section>
+
+    <!-- منطقة التحرير بعد الدخول -->
+    <section id="adminWorkspace" style="display:none;">
+      <div class="controls">
+        <select id="bookSelect" aria-label="اختر الكتاب"></select>
+        <input id="searchInput" type="text" placeholder="ابحث برقم الحديث أو الباب أو النص..." />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="addHadithBtn" class="toggle-btn" type="button">+ إضافة حديث</button>
+          <button id="saveAllBtn" class="toggle-btn active" type="button">حفظ في GitHub</button>
+          <button id="logoutBtn" class="toggle-btn" type="button">خروج</button>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="tier-legend" style="display:none;"></div>
+
+      <div id="hadithList">
+        <div class="card empty">جاري التحميل...</div>
+      </div>
+    </section>
   </div>
 
-  <div class="card">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="hadithTab">إضافة حديث</button>
-      <button class="tab-btn" data-tab="narratorTab">إضافة راوٍ</button>
-      <button class="tab-btn" data-tab="bookTab">إضافة كتاب جديد</button>
-    </div>
+  <!-- نافذة التعديل / الإضافة الكلية -->
+  <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal" style="max-width:min(700px, 96vw);">
+      <div class="modal-head">
+        <h2 id="editModalTitle">تعديل بطاقة الحديث</h2>
+        <button id="closeEditModal" class="close-btn" type="button">إغلاق</button>
+      </div>
+      <div class="modal-body">
+        <div class="edit-grid two-col">
+          <div>
+            <label class="field-label" for="editBookTitle">اسم الكتاب</label>
+            <input id="editBookTitle" type="text" />
+          </div>
+          <div>
+            <label class="field-label" for="editNumber">رقم الحديث</label>
+            <input id="editNumber" type="number" />
+          </div>
+          <div>
+            <label class="field-label" for="editChapter">اسم الباب</label>
+            <input id="editChapter" type="text" />
+          </div>
+          <div>
+            <label class="field-label" for="editGrade">درجة الحديث</label>
+            <input id="editGrade" type="text" placeholder="sahih / hasan / daif" />
+          </div>
+        </div>
 
-    <!-- إضافة حديث -->
-    <div id="hadithTab" class="panel active">
-      <h2>إضافة حديث إلى كتاب</h2>
-      <label>مسار ملف الكتاب</label>
-      <input id="hBookPath" value="data/books/bukhari.json" />
-      <label>رقم الحديث</label>
-      <input id="hNumber" type="number" min="1" />
-      <label>عنوان الباب</label>
-      <input id="hChapter" />
-      <label>نص الحديث بالتشكيل</label>
-      <textarea id="hArabic"></textarea>
-      <label>نص الحديث بدون تشكيل (اختياري)</label>
-      <textarea id="hPlain"></textarea>
-      <label>معرفات الرواة في الإسناد (مفصولة بفاصلة)</label>
-      <input id="hIsnad" placeholder="abdullah_ibn_umar, umar_ibn_al_khattab" />
-      <label>الدرجة</label>
-      <select id="hGrade">
-        <option value="sahih">sahih</option>
-        <option value="hasan">hasan</option>
-        <option value="daif">daif</option>
-        <option value="mawdu">mawdu</option>
-        <option value="unknown">unknown</option>
-      </select>
-      <button id="saveHadithBtn">حفظ الحديث</button>
-    </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <label class="field-label" style="margin:0;">سلسلة الرواة (بالترتيب)</label>
+            <div style="display:flex; gap:6px;">
+              <button id="addNarratorRowBtn" class="small-btn" type="button">+ إضافة راوٍ</button>
+              <button id="createNarratorBtn" class="small-btn" type="button">+ راوٍ جديد</button>
+            </div>
+          </div>
+          <div id="isnadEditor" class="isnad-edit-list"></div>
+        </div>
 
-    <!-- إضافة راوٍ -->
-    <div id="narratorTab" class="panel">
-      <h2>إضافة راوٍ إلى narrators.json</h2>
-      <label>المعرّف (snake_case)</label>
-      <input id="nId" placeholder="abdullah_ibn_umar" />
-      <label>الاسم الكامل</label>
-      <input id="nName" placeholder="عبد الله بن عمر بن الخطاب العدوي القرشي" />
-      <label>الكنية</label>
-      <input id="nKunya" placeholder="أبو عبد الرحمن" />
-      <label>سنة الوفاة (هجري)</label>
-      <input id="nDeath" type="number" placeholder="73" />
-      <label>الطبقة</label>
-      <input id="nGen" placeholder="صحابي" />
-      <label>الرتبة (الجرح والتعديل)</label>
-      <input id="nRank" placeholder="صحابي جليل، عالم فقيه" />
-      <label>المصادر (مفصولة بفاصلة)</label>
-      <input id="nSources" placeholder="تقريب التهذيب, الإصابة في تمييز الصحابة" />
-      <button id="saveNarratorBtn">حفظ الراوي</button>
-    </div>
+        <div style="margin-top:14px;">
+          <label class="field-label" for="editArabicText">متن الحديث (بالتشكيل — بدون سند)</label>
+          <textarea id="editArabicText" class="edit-textarea"></textarea>
+        </div>
 
-    <!-- إضافة كتاب -->
-    <div id="bookTab" class="panel">
-      <h2>إنشاء كتاب جديد وتحديث الفهرس</h2>
-      <label>معرّف الكتاب (book_id)</label>
-      <input id="bId" placeholder="muslim" />
-      <label>عنوان الكتاب</label>
-      <input id="bTitle" placeholder="المسند الصحيح المختصر (صحيح مسلم)" />
-      <label>معرّف المؤلف (author_id)</label>
-      <input id="bAuthor" placeholder="muslim_ibn_al_hajjaj" />
-      <button id="saveBookBtn">إنشاء الكتاب وتحديث الفهرس</button>
-    </div>
+        <div style="margin-top:12px;">
+          <label class="field-label" for="editPlainText">متن الحديث (بدون تشكيل — للبحث)</label>
+          <textarea id="editPlainText" class="edit-textarea" style="min-height:80px;font-family:inherit;font-size:0.98rem;"></textarea>
+        </div>
 
-    <div id="status" class="status"></div>
+        <div style="margin-top:16px; display:flex; gap:10px; justify-content:flex-end;">
+          <button id="cancelEditBtn" class="small-btn" type="button">إلغاء</button>
+          <button id="applyEditBtn" class="small-btn primary" type="button">اعتماد</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
-    const ownerEl = document.getElementById('owner');
-    const repoEl = document.getElementById('repo');
-    const tokenEl = document.getElementById('token');
-    const statusEl = document.getElementById('status');
+    const SESSION_KEY = 'hadith_admin_session_v1';
+    let session = null;
+    let booksIndex = { books: [] };
+    let currentBookPath = '';
+    let currentBookData = null;
+    let narratorsMap = {};
+    let narratorsList = [];
+    let narratorsSha = '';
+    let narratorsDirty = false;
+    let bookDirty = false;
+    let modalMode = 'edit'; // 'edit' | 'add'
+    let editingIndex = -1;
 
-    ownerEl.value = localStorage.getItem('gh_owner') || '';
-    repoEl.value = localStorage.getItem('gh_repo') || 'hadith-reference';
-    tokenEl.value = localStorage.getItem('gh_token') || '';
-
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      });
-    });
-
-    function showStatus(msg, isOk) {
-      statusEl.textContent = msg;
-      statusEl.className = 'status ' + (isOk ? 'ok' : 'err');
-    }
-    function removeDiacritics(text) { return text.replace(/[\u064B-\u065F\u0670]/g, ''); }
-    function utf8ToBase64(str) { return btoa(unescape(encodeURIComponent(str))); }
-    function base64ToUtf8(str) { return decodeURIComponent(escape(atob(str))); }
-
-    function getAuth() {
-      const owner = ownerEl.value.trim(), repo = repoEl.value.trim(), token = tokenEl.value.trim();
-      if (!owner || !repo || !token) throw new Error('يرجى إدخال Owner و Repo و Token.');
-      localStorage.setItem('gh_owner', owner);
-      localStorage.setItem('gh_repo', repo);
-      localStorage.setItem('gh_token', token);
-      return { owner, repo, token };
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    async function ghFetch(url, token, options = {}) {
+    function stripDiacritics(text = '') {
+      return text.replace(/[\u064B-\u065F\u0670]/g, '');
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('statusBanner');
+      el.style.display = 'flex';
+      el.style.borderColor = isError ? '#fca5a5' : '#99f6e4';
+      el.style.background = isError ? '#fef2f2' : '#f0fdfa';
+      el.style.color = isError ? '#991b1b' : '#115e59';
+      el.textContent = msg;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    async function ghGetJson(path) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(session.owner)}/${encodeURIComponent(session.repo)}/contents/${path}`;
       const res = await fetch(url, {
-        ...options,
         headers: {
-          'Authorization': `token ${token}`,
-          'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json',
-          ...(options.headers || {})
+          Authorization: `Bearer ${session.token}`,
+          Accept: 'application/vnd.github+json'
         }
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`فشل جلب ${path} (${res.status})`);
+      const json = await res.json();
+      const content = new TextDecoder().decode(
+        Uint8Array.from(atob(json.content.replace(/\n/g, '')), c => c.charCodeAt(0))
+      );
+      return { data: JSON.parse(content), sha: json.sha };
+    }
+
+    async function ghPutJson(path, data, sha, message) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(session.owner)}/${encodeURIComponent(session.repo)}/contents/${path}`;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${session.token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message,
+          content: utf8ToBase64(JSON.stringify(data, null, 2) + '\n'),
+          sha
+        })
+      });
+      if (!res.ok) throw new Error(`فشل حفظ ${path} (${res.status})`);
       return res.json();
     }
 
-    async function getJsonFile(owner, repo, token, path) {
-      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-      const file = await ghFetch(url, token);
-      return { sha: file.sha, data: JSON.parse(base64ToUtf8(file.content)), url };
-    }
+    async function enterWorkspace() {
+      document.getElementById('loginSection').style.display = 'none';
+      document.getElementById('adminWorkspace').style.display = 'block';
+      setStatus('جاري تحميل الكتب والرواة...');
 
-    async function putJsonFile(url, token, data, sha, message) {
-      const body = { message, content: utf8ToBase64(JSON.stringify(data, null, 2)) };
-      if (sha) body.sha = sha;
-      await ghFetch(url, token, { method: 'PUT', body: JSON.stringify(body) });
-    }
-
-    document.getElementById('saveHadithBtn').addEventListener('click', async () => {
       try {
-        const { owner, repo, token } = getAuth();
-        const bookPath = document.getElementById('hBookPath').value.trim();
-        const number = parseInt(document.getElementById('hNumber').value, 10);
-        const arabicText = document.getElementById('hArabic').value.trim();
-        if (!bookPath || !number || !arabicText) throw new Error('أكمل مسار الكتاب ورقم الحديث ونصه.');
+        const [idxFile, narFile] = await Promise.all([
+          ghGetJson('data/books/index.json'),
+          ghGetJson('data/narrators/narrators.json')
+        ]);
+        booksIndex = idxFile.data;
+        booksIndex._sha = idxFile.sha;
 
-        showStatus('جاري حفظ الحديث...', true);
-        const bookFile = await getJsonFile(owner, repo, token, bookPath);
-        const plainInput = document.getElementById('hPlain').value.trim();
-        const isnadRaw = document.getElementById('hIsnad').value.trim();
+        narratorsList = narFile.data;
+        narratorsSha = narFile.sha;
+        narratorsDirty = false;
+        narratorsMap = {};
+        narratorsList.forEach(n => { narratorsMap[n.id] = n; });
 
-        bookFile.data.hadiths = bookFile.data.hadiths || [];
-        bookFile.data.hadiths.push({
-          id: `${bookFile.data.book_id}_${number}`,
-          chapter_title: document.getElementById('hChapter').value.trim(),
-          number,
-          arabic_text: arabicText,
-          plain_text: plainInput || removeDiacritics(arabicText),
-          isnad: isnadRaw ? isnadRaw.split(',').map(s => s.trim()).filter(Boolean) : [],
-          grade: { status: document.getElementById('hGrade').value, source: bookFile.data.title }
+        const select = document.getElementById('bookSelect');
+        select.innerHTML = '';
+        booksIndex.books.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.path;
+          opt.textContent = `${b.title} (${b.hadith_count ?? 0})`;
+          select.appendChild(opt);
         });
 
-        await putJsonFile(bookFile.url, token, bookFile.data, bookFile.sha, `Add hadith #${number} to ${bookFile.data.book_id}`);
-
-        const indexFile = await getJsonFile(owner, repo, token, 'data/books/index.json');
-        const entry = indexFile.data.books.find(b => b.path === bookPath);
-        if (entry) {
-          entry.hadith_count = bookFile.data.hadiths.length;
-          indexFile.data.updated_at = new Date().toISOString().slice(0, 10);
-          await putJsonFile(indexFile.url, token, indexFile.data, indexFile.sha, `Update index count for ${bookFile.data.book_id}`);
+        if (booksIndex.books.length > 0) {
+          await loadBook(booksIndex.books[0].path);
         }
-        showStatus('تم حفظ الحديث وتحديث الفهرس بنجاح!', true);
-      } catch (e) { showStatus(e.message, false); }
-    });
+        setStatus('تم الدخول. يمكنك الإضافة أو التعديل أو الحذف الكلي والضمني من (⋮).');
+      } catch (err) {
+        setStatus(err.message || 'تعذر الاتصال بـ GitHub.', true);
+      }
+    }
 
-    document.getElementById('saveNarratorBtn').addEventListener('click', async () => {
-      try {
-        const { owner, repo, token } = getAuth();
-        const id = document.getElementById('nId').value.trim();
-        const name = document.getElementById('nName').value.trim();
-        if (!id || !name) throw new Error('أدخل معرّف الراوي واسمه.');
+    async function loadBook(path) {
+      currentBookPath = path;
+      setStatus(`جاري تحميل ${path}...`);
+      const file = await ghGetJson(path);
+      currentBookData = file.data;
+      currentBookData._sha = file.sha;
+      bookDirty = false;
+      renderCards();
+      setStatus(`تم تحميل الكتاب: ${currentBookData.title || path}`);
+    }
 
-        showStatus('جاري حفظ الراوي...', true);
-        const path = 'data/narrators/narrators.json';
-        const file = await getJsonFile(owner, repo, token, path);
-        if (file.data.some(n => n.id === id)) throw new Error('هذا المعرّف موجود مسبقاً.');
+    function getNarratorLabel(id) {
+      const n = narratorsMap[id];
+      return n ? `${n.name} (${id})` : id;
+    }
 
-        const sourcesRaw = document.getElementById('nSources').value.trim();
-        file.data.push({
-          id,
-          name,
-          kunya: document.getElementById('nKunya').value.trim(),
-          death_year_hijri: parseInt(document.getElementById('nDeath').value, 10) || null,
-          generation: document.getElementById('nGen').value.trim(),
-          rank: document.getElementById('nRank').value.trim(),
-          teachers: [],
-          students: [],
-          sources: sourcesRaw ? sourcesRaw.split(',').map(s => s.trim()).filter(Boolean) : []
+    function renderCards() {
+      const q = document.getElementById('searchInput').value.trim();
+      const container = document.getElementById('hadithList');
+      const hadiths = currentBookData?.hadiths || [];
+
+      const items = hadiths
+        .map((h, idx) => ({ h, idx }))
+        .filter(({ h }) =>
+          !q ||
+          String(h.number || '').includes(q) ||
+          (h.chapter_title || '').includes(q) ||
+          (h.arabic_text || '').includes(q) ||
+          (h.plain_text || '').includes(q)
+        );
+
+      if (!items.length) {
+        container.innerHTML = '<div class="card empty">لا توجد بطاقات مطابقة.</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(({ h, idx }) => {
+        const isnadHtml = (h.isnad || []).map((id, i) => {
+          const sep = i < h.isnad.length - 1 ? '<span class="arrow">←</span>' : '';
+          return `<span class="narrator-link">${escapeHtml(narratorsMap[id]?.name || id)}</span>${sep}`;
+        }).join('');
+
+        return `
+          <article class="card" data-idx="${idx}">
+            <div class="card-head">
+              <div class="meta">
+                ${escapeHtml(currentBookData.title || '')} — حديث رقم ${escapeHtml(h.number)}${h.chapter_title ? ` — ${escapeHtml(h.chapter_title)}` : ''}
+              </div>
+              <div class="card-actions">
+                <span class="badge">${escapeHtml(h.grade?.status || 'unknown')}</span>
+                <button type="button" class="dots-btn" aria-label="خيارات البطاقة" data-menu-idx="${idx}">⋮</button>
+                <div class="dots-menu" id="menu-${idx}">
+                  <button type="button" data-action="edit-full" data-idx="${idx}">تعديل كلي للبطاقة</button>
+                  <button type="button" data-action="inline-book" data-idx="${idx}">تعديل اسم الكتاب</button>
+                  <button type="button" data-action="inline-chapter" data-idx="${idx}">تعديل الباب</button>
+                  <button type="button" data-action="inline-grade" data-idx="${idx}">تعديل الدرجة</button>
+                  <button type="button" data-action="inline-first-narrator" data-idx="${idx}">تعديل الراوي الأول</button>
+                  <button type="button" data-action="inline-text" data-idx="${idx}">تعديل المتن</button>
+                  <button type="button" data-action="insert-after" data-idx="${idx}">إضافة حديث بعده</button>
+                  <button type="button" data-action="duplicate" data-idx="${idx}">نسخ البطاقة</button>
+                  <button type="button" class="danger" data-action="delete" data-idx="${idx}">حذف كلي للبطاقة</button>
+                </div>
+              </div>
+            </div>
+            <div class="isnad"><strong>الإسناد:</strong> ${isnadHtml || '—'}</div>
+            <p class="hadith-text">${escapeHtml(h.arabic_text || '')}</p>
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.dots-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = btn.dataset.menuIdx;
+          document.querySelectorAll('.dots-menu.open').forEach(m => {
+            if (m.id !== `menu-${idx}`) m.classList.remove('open');
+          });
+          document.getElementById(`menu-${idx}`)?.classList.toggle('open');
         });
+      });
 
-        await putJsonFile(file.url, token, file.data, file.sha, `Add narrator ${id}`);
-        showStatus('تم حفظ الراوي بنجاح!', true);
-      } catch (e) { showStatus(e.message, false); }
+      container.querySelectorAll('.dots-menu button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const action = btn.dataset.action;
+          document.querySelectorAll('.dots-menu.open').forEach(m => m.classList.remove('open'));
+          handleCardAction(action, idx);
+        });
+      });
+    }
+
+    function syncBookTitleEverywhere(newTitle) {
+      if (!newTitle) return;
+      currentBookData.title = newTitle;
+      const entry = booksIndex.books.find(b => b.path === currentBookPath);
+      if (entry) entry.title = newTitle;
+      const select = document.getElementById('bookSelect');
+      const opt = Array.from(select.options).find(o => o.value === currentBookPath);
+      if (opt) opt.textContent = `${newTitle} (${(currentBookData.hadiths || []).length})`;
+    }
+
+    function handleCardAction(action, idx) {
+      const h = currentBookData.hadiths[idx];
+      if (!h) return;
+
+      if (action === 'edit-full') {
+        openModal('edit', idx);
+      } else if (action === 'inline-book') {
+        const val = prompt('أدخل اسم الكتاب الجديد:', currentBookData.title || '');
+        if (val !== null && val.trim()) {
+          syncBookTitleEverywhere(val.trim());
+          bookDirty = true;
+          renderCards();
+          setStatus('تم تعديل اسم الكتاب محلياً. اضغط "حفظ في GitHub".');
+        }
+      } else if (action === 'inline-chapter') {
+        const val = prompt('أدخل اسم الباب:', h.chapter_title || '');
+        if (val !== null) {
+          h.chapter_title = val.trim();
+          bookDirty = true;
+          renderCards();
+          setStatus('تم تعديل الباب محلياً. اضغط "حفظ في GitHub".');
+        }
+      } else if (action === 'inline-grade') {
+        const val = prompt('أدخل درجة الحديث (sahih / hasan / daif):', h.grade?.status || '');
+        if (val !== null && val.trim()) {
+          h.grade = { ...(h.grade || {}), status: val.trim() };
+          bookDirty = true;
+          renderCards();
+          setStatus('تم تعديل درجة الحديث محلياً. اضغط "حفظ في GitHub".');
+        }
+      } else if (action === 'inline-first-narrator') {
+        const currentFirst = (h.isnad && h.isnad[0]) || '';
+        const val = prompt('أدخل معرّف الراوي الأول (id):', currentFirst);
+        if (val !== null && val.trim()) {
+          h.isnad = Array.isArray(h.isnad) ? [...h.isnad] : [];
+          h.isnad[0] = val.trim();
+          bookDirty = true;
+          renderCards();
+          setStatus('تم تعديل الراوي الأول محلياً. اضغط "حفظ في GitHub".');
+        }
+      } else if (action === 'inline-text') {
+        const val = prompt('عدّل متن الحديث (بدون سند):', h.arabic_text || '');
+        if (val !== null) {
+          h.arabic_text = val;
+          h.plain_text = stripDiacritics(val);
+          bookDirty = true;
+          renderCards();
+          setStatus('تم تعديل المتن محلياً. اضغط "حفظ في GitHub".');
+        }
+      } else if (action === 'insert-after') {
+        openModal('add', idx + 1);
+      } else if (action === 'duplicate') {
+        const copy = JSON.parse(JSON.stringify(h));
+        copy.number = (Number(copy.number) || 0) + 1;
+        currentBookData.hadiths.splice(idx + 1, 0, copy);
+        bookDirty = true;
+        renderCards();
+        setStatus('تم نسخ البطاقة محلياً. اضغط "حفظ في GitHub".');
+      } else if (action === 'delete') {
+        if (confirm(`حذف كلي للبطاقة (حديث رقم ${h.number})؟`)) {
+          currentBookData.hadiths.splice(idx, 1);
+          bookDirty = true;
+          renderCards();
+          setStatus('تم حذف البطاقة محلياً. اضغط "حفظ في GitHub".');
+        }
+      }
+    }
+
+    function renderIsnadEditor(isnad = []) {
+      const editor = document.getElementById('isnadEditor');
+      const optionsHtml = narratorsList
+        .map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(getNarratorLabel(n.id))}</option>`)
+        .join('');
+
+      editor.innerHTML = isnad.map((id, i) => `
+        <div class="isnad-edit-row">
+          <select class="isnad-select" data-row="${i}">
+            ${optionsHtml}
+            ${!narratorsMap[id] ? `<option value="${escapeHtml(id)}" selected>${escapeHtml(id)}</option>` : ''}
+          </select>
+          <button type="button" class="small-btn" data-remove-row="${i}">حذف</button>
+        </div>
+      `).join('');
+
+      editor.querySelectorAll('.isnad-select').forEach((sel, i) => {
+        sel.value = isnad[i];
+      });
+
+      editor.querySelectorAll('[data-remove-row]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const current = Array.from(editor.querySelectorAll('.isnad-select')).map(s => s.value);
+          current.splice(Number(btn.dataset.removeRow), 1);
+          renderIsnadEditor(current);
+        });
+      });
+    }
+
+    function openModal(mode, index) {
+      modalMode = mode;
+      editingIndex = index;
+      const isAdd = mode === 'add';
+      document.getElementById('editModalTitle').textContent = isAdd ? 'إضافة بطاقة حديث جديدة' : 'تعديل كلي للبطاقة';
+      document.getElementById('applyEditBtn').textContent = isAdd ? 'إضافة البطاقة' : 'اعتماد التعديل';
+
+      const h = isAdd
+        ? {
+            number: (currentBookData.hadiths?.length || 0) + 1,
+            chapter_title: '',
+            grade: { status: 'sahih' },
+            isnad: [narratorsList[0]?.id || 'prophet_muhammad'],
+            arabic_text: '',
+            plain_text: ''
+          }
+        : currentBookData.hadiths[index];
+
+      document.getElementById('editBookTitle').value = currentBookData.title || '';
+      document.getElementById('editNumber').value = h.number ?? '';
+      document.getElementById('editChapter').value = h.chapter_title || '';
+      document.getElementById('editGrade').value = h.grade?.status || 'sahih';
+      document.getElementById('editArabicText').value = h.arabic_text || '';
+      document.getElementById('editPlainText').value = h.plain_text || '';
+      renderIsnadEditor(h.isnad || []);
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeModal() {
+      editingIndex = -1;
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.dots-menu.open').forEach(m => m.classList.remove('open'));
     });
 
-    document.getElementById('saveBookBtn').addEventListener('click', async () => {
-      try {
-        const { owner, repo, token } = getAuth();
-        const bookId = document.getElementById('bId').value.trim();
-        const title = document.getElementById('bTitle').value.trim();
-        if (!bookId || !title) throw new Error('أدخل معرّف الكتاب وعنوانه.');
+    document.getElementById('addHadithBtn').addEventListener('click', () => {
+      if (!currentBookData) return;
+      openModal('add', (currentBookData.hadiths || []).length);
+    });
 
-        showStatus('جاري إنشاء الكتاب...', true);
-        const path = `data/books/${bookId}.json`;
-        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-        const bookData = {
-          book_id: bookId,
-          title,
-          author_id: document.getElementById('bAuthor').value.trim(),
-          hadiths: []
+    document.getElementById('addNarratorRowBtn').addEventListener('click', () => {
+      const current = Array.from(document.querySelectorAll('#isnadEditor .isnad-select')).map(s => s.value);
+      current.push(narratorsList[0]?.id || 'prophet_muhammad');
+      renderIsnadEditor(current);
+    });
+
+    document.getElementById('createNarratorBtn').addEventListener('click', () => {
+      const id = prompt('أدخل معرّف الراوي الجديد (إنجليزي بدون مسافات، مثال: malik_ibn_anas):');
+      if (!id || !id.trim()) return;
+      const cleanId = id.trim();
+      if (narratorsMap[cleanId]) return alert('هذا المعرّف موجود مسبقاً.');
+
+      const name = prompt('أدخل اسم الراوي الكامل:');
+      if (!name || !name.trim()) return;
+      const generation = prompt('الطبقة (صحابي / تابعي / أتباع التابعين):', 'تابعي') || '';
+      const rank = prompt('الرتبة (مثال: ثقة حافظ):', 'ثقة') || '';
+
+      const newNarrator = {
+        id: cleanId,
+        name: name.trim(),
+        generation: generation.trim(),
+        rank: rank.trim()
+      };
+      narratorsList.push(newNarrator);
+      narratorsMap[cleanId] = newNarrator;
+      narratorsDirty = true;
+
+      const current = Array.from(document.querySelectorAll('#isnadEditor .isnad-select')).map(s => s.value);
+      current.push(cleanId);
+      renderIsnadEditor(current);
+      setStatus(`تمت إضافة الراوي "${name.trim()}" محلياً. سيُحفظ مع الضغط على "حفظ في GitHub".`);
+    });
+
+    document.getElementById('applyEditBtn').addEventListener('click', () => {
+      if (!currentBookData) return;
+      const newBookTitle = document.getElementById('editBookTitle').value.trim();
+      if (newBookTitle) syncBookTitleEverywhere(newBookTitle);
+
+      const arabicText = document.getElementById('editArabicText').value;
+      const plainRaw = document.getElementById('editPlainText').value;
+
+      const payload = {
+        number: Number(document.getElementById('editNumber').value) || 1,
+        chapter_title: document.getElementById('editChapter').value.trim(),
+        grade: { status: document.getElementById('editGrade').value.trim() || 'unknown' },
+        isnad: Array.from(document.querySelectorAll('#isnadEditor .isnad-select')).map(s => s.value),
+        arabic_text: arabicText,
+        plain_text: plainRaw || stripDiacritics(arabicText)
+      };
+
+      currentBookData.hadiths = currentBookData.hadiths || [];
+      if (modalMode === 'add') {
+        currentBookData.hadiths.splice(editingIndex, 0, payload);
+        setStatus('تمت إضافة البطاقة محلياً. اضغط "حفظ في GitHub".');
+      } else {
+        currentBookData.hadiths[editingIndex] = {
+          ...(currentBookData.hadiths[editingIndex] || {}),
+          ...payload
         };
-        await putJsonFile(url, token, bookData, null, `Create book ${bookId}`);
+        setStatus('تم اعتماد التعديل الكلي محلياً. اضغط "حفظ في GitHub".');
+      }
 
-        const indexFile = await getJsonFile(owner, repo, token, 'data/books/index.json');
-        indexFile.data.books.push({
-          book_id: bookId,
-          title,
-          author_id: bookData.author_id,
-          path,
-          hadith_count: 0,
-          status: 'draft'
-        });
-        indexFile.data.updated_at = new Date().toISOString().slice(0, 10);
-        await putJsonFile(indexFile.url, token, indexFile.data, indexFile.sha, `Add ${bookId} to index`);
-
-        showStatus('تم إنشاء الكتاب وإضافته إلى الفهرس بنجاح!', true);
-      } catch (e) { showStatus(e.message, false); }
+      bookDirty = true;
+      closeModal();
+      renderCards();
     });
+
+    document.getElementById('saveAllBtn').addEventListener('click', async () => {
+      if (!currentBookData) return;
+      try {
+        setStatus('جاري حفظ التغييرات في GitHub...');
+
+        if (narratorsDirty) {
+          const narPut = await ghPutJson(
+            'data/narrators/narrators.json',
+            narratorsList,
+            narratorsSha,
+            'Update narrators via admin panel'
+          );
+          narratorsSha = narPut.content.sha;
+          narratorsDirty = false;
+        }
+
+        if (bookDirty) {
+          const bookToSave = { ...currentBookData };
+          const sha = bookToSave._sha;
+          delete bookToSave._sha;
+
+          const bookPut = await ghPutJson(
+            currentBookPath,
+            bookToSave,
+            sha,
+            `Update ${currentBookPath} via admin panel`
+          );
+          currentBookData._sha = bookPut.content.sha;
+
+          const idxEntry = booksIndex.books.find(b => b.path === currentBookPath);
+          if (idxEntry) {
+            idxEntry.title = currentBookData.title || idxEntry.title;
+            idxEntry.hadith_count = (currentBookData.hadiths || []).length;
+            const indexToSave = { ...booksIndex };
+            const idxSha = indexToSave._sha;
+            delete indexToSave._sha;
+            const idxPut = await ghPutJson(
+              'data/books/index.json',
+              indexToSave,
+              idxSha,
+              `Update books index for ${currentBookPath}`
+            );
+            booksIndex._sha = idxPut.content.sha;
+          }
+          bookDirty = false;
+        }
+
+        setStatus('تم حفظ جميع التعديلات في GitHub بنجاح.');
+      } catch (err) {
+        setStatus(err.message || 'فشل الحفظ.', true);
+      }
+    });
+
+    document.getElementById('closeEditModal').addEventListener('click', closeModal);
+    document.getElementById('cancelEditBtn').addEventListener('click', closeModal);
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editModal') closeModal();
+    });
+
+    document.getElementById('bookSelect').addEventListener('change', (e) => loadBook(e.target.value));
+    document.getElementById('searchInput').addEventListener('input', renderCards);
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const owner = document.getElementById('ownerInput').value.trim();
+      const repo = document.getElementById('repoInput').value.trim();
+      const token = document.getElementById('tokenInput').value.trim();
+      if (!owner || !repo || !token) return alert('أدخل Owner وRepo وToken.');
+      session = { owner, repo, token };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      enterWorkspace();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      session = null;
+      document.getElementById('adminWorkspace').style.display = 'none';
+      document.getElementById('loginSection').style.display = 'block';
+    });
+
+    const saved = sessionStorage.getItem(SESSION_KEY);
+    if (saved) {
+      session = JSON.parse(saved);
+      document.getElementById('ownerInput').value = session.owner || '';
+      document.getElementById('repoInput').value = session.repo || '';
+      enterWorkspace();
+    }
   </script>
 </body>
 </html>
