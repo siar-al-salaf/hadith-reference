@@ -118,16 +118,34 @@
         .replace(/"/g, '&quot;');
     }
 
-    // استخراج الاسم الأول فقط دون الأب أو النسب الطويل
+    // استخراج الاسم المختصر دون الأب أو النسب الطويل
     function getShortName(id, narrator) {
       if (id === 'prophet_muhammad') return 'رسول الله ﷺ';
       if (narrator?.short_name) return narrator.short_name;
+
       const full = (narrator?.name || id || '').trim();
-      const cleaned = full
-        .replace(/^(أبو|أبا|أبي|أم|ابن|بنت)\s+/u, '')
-        .split(/\s+(?:بن|بنت|ابن)\s+/u)[0];
-      const parts = cleaned.split(/\s+/);
-      return parts[0] || full;
+      if (!full) return id;
+
+      // لو كان الاسم يبدأ بكنية مثل (أبو فلان) نُبقي الكنية
+      const kunyaMatch = full.match(/^(أبو|أبا|أبي|أم)\s+\S+/u);
+      if (kunyaMatch) return kunyaMatch[0];
+
+      // نحذف ما بعد (بن / بنت / ابن)
+      const beforeBin = full.split(/\s+(?:بن|بنت|ابن)\s+/u)[0].trim();
+      const words = beforeBin.split(/\s+/);
+
+      // إذا كان أول كلمتين (عبد الله / عبد الرحمن / عبد العزيز) نُبقيهما معاً
+      if (words.length >= 2 && /^(عبد|عبيد)$/u.test(words[0])) {
+        return `${words[0]} ${words[1]}`;
+      }
+
+      // لو وُجد لقب أو شهرة في النهاية مثل (الحميدي) بعد (بن ...)
+      const afterBinMatch = full.match(/\s+(?:بن|بنت|ابن)\s+\S+\s+(\S+)$/u);
+      if (afterBinMatch && words.length === 1) {
+        return afterBinMatch[1];
+      }
+
+      return words[0] || full;
     }
 
     function getNarratorTierClass(id, narrator) {
