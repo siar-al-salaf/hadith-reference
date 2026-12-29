@@ -33,3 +33,36 @@
     "sources": ["الإصابة في تمييز الصحابة", "تقريب التهذيب"]
   }
 ]
+  {
+    "id": "yahya_ibn_said",
+    "name": "يحيى بن سعيد بن قيس الأنصاري",
+    "kunya": "أبو سعيد",
+    "death_year_hijri": 144,
+    "generation": "صغار التابعين",
+    "rank": "ثقة ثبت",
+    "teachers": [],
+    "students": ["sufyan_ibn_uyaynah"],
+    "sources": ["تقريب التهذيب"]
+  },
+  {
+    "id": "muhammad_ibn_ibrahim",
+    "name": "محمد بن إبراهيم بن الحارث التيمي",
+    "kunya": "أبو عبد الله",
+    "death_year_hijri": 120,
+    "generation": "الوسطى من التابعين",
+    "rank": "ثقة",
+    "teachers": [],
+    "students": ["alqamah_ibn_waqqas"],
+    "sources": ["تقريب التهذيب"]
+  },
+  {
+    "id": "alqamah_ibn_waqqas",
+    "name": "علقمة بن وقاص الليثي المدني",
+    "kunya": "أبو عبد الله",
+    "death_year_hijri": 73,
+    "generation": "كبار التابعين",
+    "rank": "ثقة",
+    "teachers": ["umar_ibn_al_khattab"],
+    "students": ["muhammad_ibn_ibrahim"],
+    "sources": ["تقريب التهذيب"]
+  }
