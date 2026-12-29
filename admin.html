@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم - إضافة حديث</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 750px; margin: 0 auto; padding: 20px; background: #f3f4f6; color: #1f2937; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    h1, h2 { margin-top: 0; color: #0f766e; }
+    label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 14px; }
+    input, textarea, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; box-sizing: border-box; font-family: inherit; }
+    textarea { min-height: 90px; }
+    button { background: #0f766e; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 16px; width: 100%; font-weight: 600; }
+    button:hover { background: #115e59; }
+    .status { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: 14px; }
+    .ok { background: #d1fae5; color: #065f46; display: block; }
+    .err { background: #fee2e2; color: #991b1b; display: block; }
+    .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>لوحة التحكم — إضافة حديث</h1>
+    <p class="hint">يتم حفظ إعدادات الاتصال في متصفحك فقط ولا تُرفع للمستودع أبداً.</p>
+
+    <label>اسم المستخدم أو المنظمة على GitHub (Owner)</label>
+    <input id="owner" placeholder="مثال: siar-al-salaf" />
+
+    <label>اسم المستودع (Repo)</label>
+    <input id="repo" value="hadith-reference" />
+
+    <label>رمز الوصول الشخصي (GitHub Token)</label>
+    <input id="token" type="password" placeholder="ghp_..." />
+    <div class="hint">يجب أن يملك الرمز صلاحية <code>repo</code> (تعديل المحتوى).</div>
+  </div>
+
+  <div class="card">
+    <h2>بيانات الحديث الجديد</h2>
+
+    <label>مسار ملف الكتاب</label>
+    <input id="bookPath" value="data/books/bukhari.json" />
+
+    <label>رقم الحديث</label>
+    <input id="number" type="number" min="1" placeholder="مثال: 2" />
+
+    <label>عنوان الباب (Chapter Title)</label>
+    <input id="chapterTitle" placeholder="مثال: كتاب بدء الوحي" />
+
+    <label>نص الحديث بالتشكيل (arabic_text)</label>
+    <textarea id="arabicText" placeholder="اكتب الحديث بالتشكيل..."></textarea>
+
+    <label>نص الحديث بدون تشكيل (plain_text - للبحث)</label>
+    <textarea id="plainText" placeholder="اتركه فارغاً ليُزال التشكيل تلقائياً..."></textarea>
+
+    <label>معرفات الرواة في الإسناد (مفصولة بفاصلة)</label>
+    <input id="isnad" placeholder="مثال: al_humaydi, sufyan_ibn_uyaynah" />
+
+    <label>درجة الحديث</label>
+    <select id="grade">
+      <option value="sahih">sahih (صحيح)</option>
+      <option value="hasan">hasan (حسن)</option>
+      <option value="daif">daif (ضعيف)</option>
+      <option value="mawdu">mawdu (موضوع)</option>
+      <option value="unknown">unknown (غير محدد)</option>
+    </select>
+
+    <button id="saveBtn">حفظ الحديث مباشرة في GitHub</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    const ownerEl = document.getElementById('owner');
+    const repoEl = document.getElementById('repo');
+    const tokenEl = document.getElementById('token');
+    const statusEl = document.getElementById('status');
+
+    // استرجاع الإعدادات المحفوظة في المتصفح
+    ownerEl.value = localStorage.getItem('gh_owner') || '';
+    repoEl.value = localStorage.getItem('gh_repo') || 'hadith-reference';
+    tokenEl.value = localStorage.getItem('gh_token') || '';
+
+    function showStatus(msg, isOk) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + (isOk ? 'ok' : 'err');
+    }
+
+    function removeDiacritics(text) {
+      return text.replace(/[\u064B-\u065F\u0670]/g, '');
+    }
+
+    function utf8ToBase64(str) {
+      return btoa(unescape(encodeURIComponent(str)));
+    }
+
+    function base64ToUtf8(str) {
+      return decodeURIComponent(escape(atob(str)));
+    }
+
+    async function ghFetch(url, token, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'Authorization': `token ${token}`,
+          'Accept': 'application/vnd.github.v3+json',
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      const owner = ownerEl.value.trim();
+      const repo = repoEl.value.trim();
+      const token = tokenEl.value.trim();
+      const bookPath = document.getElementById('bookPath').value.trim();
+      const number = parseInt(document.getElementById('number').value, 10);
+      const chapterTitle = document.getElementById('chapterTitle').value.trim();
+      const arabicText = document.getElementById('arabicText').value.trim();
+      const plainInput = document.getElementById('plainText').value.trim();
+      const isnadRaw = document.getElementById('isnad').value.trim();
+      const grade = document.getElementById('grade').value;
+
+      if (!owner || !repo || !token) return showStatus('يرجى إدخال Owner و Repo و Token.', false);
+      if (!bookPath || !number || !arabicText) return showStatus('يرجى إدخال مسار الكتاب ورقم الحديث ونصه.', false);
+
+      localStorage.setItem('gh_owner', owner);
+      localStorage.setItem('gh_repo', repo);
+      localStorage.setItem('gh_token', token);
+
+      try {
+        showStatus('جاري قراءة ملف الكتاب...', true);
+        const bookApi = `https://api.github.com/repos/${owner}/${repo}/contents/${bookPath}`;
+        const bookFile = await ghFetch(bookApi, token);
+        const bookData = JSON.parse(base64ToUtf8(bookFile.content));
+
+        const newHadith = {
+          id: `${bookData.book_id}_${number}`,
+          chapter_title: chapterTitle,
+          number,
+          arabic_text: arabicText,
+          plain_text: plainInput || removeDiacritics(arabicText),
+          isnad: isnadRaw ? isnadRaw.split(',').map(s => s.trim()).filter(Boolean) : [],
+          grade: { status: grade, source: bookData.title }
+        };
+
+        bookData.hadiths = bookData.hadiths || [];
+        bookData.hadiths.push(newHadith);
+
+        await ghFetch(bookApi, token, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: `Add hadith #${number} to ${bookData.book_id}`,
+            content: utf8ToBase64(JSON.stringify(bookData, null, 2)),
+            sha: bookFile.sha
+          })
+        });
+
+        // تحديث عدد الأحاديث في index.json
+        const indexApi = `https://api.github.com/repos/${owner}/${repo}/contents/data/books/index.json`;
+        const indexFile = await ghFetch(indexApi, token);
+        const indexData = JSON.parse(base64ToUtf8(indexFile.content));
+        const entry = indexData.books.find(b => b.path === bookPath);
+        if (entry) {
+          entry.hadith_count = bookData.hadiths.length;
+          indexData.updated_at = new Date().toISOString().slice(0, 10);
+          await ghFetch(indexApi, token, {
+            method: 'PUT',
+            body: JSON.stringify({
+              message: `Update index count for ${bookData.book_id}`,
+              content: utf8ToBase64(JSON.stringify(indexData, null, 2)),
+              sha: indexFile.sha
+            })
+          });
+        }
+
+        showStatus(`تم حفظ الحديث رقم ${number} وتحديث الفهرس بنجاح!`, true);
+        document.getElementById('arabicText').value = '';
+        document.getElementById('plainText').value = '';
+      } catch (e) {
+        showStatus(`حدث خطأ: ${e.message}`, false);
+      }
+    });
+  </script>
+</body>
+</html>
