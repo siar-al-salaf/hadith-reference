@@ -1,4 +1,15 @@
 [
+{
+    "id": "prophet_muhammad",
+    "name": "النبي محمد ﷺ",
+    "kunya": "أبو القاسم",
+    "death_year_hijri": 11,
+    "generation": "خاتم الأنبياء والمرسلين",
+    "rank": "رسول الله ﷺ",
+    "teachers": [],
+    "students": [],
+    "sources": ["القرآن الكريم", "الكتب الستة"]
+  },
   {
     "id": "al_humaydi",
     "name": "عبد الله بن الزبير بن عيسى الحميدي",
