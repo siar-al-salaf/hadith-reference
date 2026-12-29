@@ -8,6 +8,8 @@
   --muted: #5c6b68;
   --border: #cbd8d5;
   --hadith-text: #14532d;
+  --matn-bg: #f6fbf8;
+  --matn-border: #b7d7c5;
 }
 
 * {
@@ -193,11 +195,18 @@ input:focus {
   margin-left: 4px;
 }
 
+/* متن الحديث مع إطار وظل */
 .hadith-text {
   font-family: 'Amiri', 'IBM Plex Sans Arabic', serif;
   font-size: clamp(1.24rem, 2.1vw, 1.75rem);
   line-height: 2.2;
   color: var(--hadith-text);
+  background: var(--matn-bg);
+  border: 1.5px solid var(--matn-border);
+  border-right: 4px solid #15803d;
+  border-radius: 14px;
+  padding: clamp(14px, 2.4vw, 22px) clamp(16px, 2.8vw, 24px);
+  box-shadow: 0 5px 16px rgba(20, 83, 45, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   margin: 0;
   text-align: justify;
 }
@@ -207,20 +216,40 @@ input:focus {
   background: #ffffff;
   border: 1px solid #c9e6e1;
   color: var(--primary-dark);
-  padding: 4px 10px;
-  border-radius: 9px;
+  padding: 6px 13px;
+  border-radius: 10px;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.96rem;
   line-height: 1.45;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-@media (min-width: 768px) {
+/* تصغير صندوق الرواة وأزراره على الهاتف فقط */
+@media (max-width: 767px) {
+  .isnad {
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border-radius: 11px;
+    border-right-width: 3px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .isnad strong {
+    font-size: 0.8rem;
+    margin-left: 2px;
+  }
+
   .narrator-link {
-    padding: 6px 13px;
-    font-size: 0.96rem;
-    border-radius: 10px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+
+  .arrow {
+    font-size: 0.78rem;
   }
 }
 
