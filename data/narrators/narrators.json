@@ -1,0 +1,35 @@
+[
+  {
+    "id": "al_humaydi",
+    "name": "عبد الله بن الزبير بن عيسى الحميدي",
+    "kunya": "أبو بكر",
+    "death_year_hijri": 219,
+    "generation": "كبار العاشرة",
+    "rank": "ثقة حافظ فقيه",
+    "teachers": ["sufyan_ibn_uyaynah"],
+    "students": ["al_bukhari"],
+    "sources": ["تقريب التهذيب", "تهذيب التهذيب"]
+  },
+  {
+    "id": "sufyan_ibn_uyaynah",
+    "name": "سفيان بن عيينة بن أبي عمران الهلالي",
+    "kunya": "أبو محمد",
+    "death_year_hijri": 198,
+    "generation": "رؤوس الثامنة",
+    "rank": "ثقة حافظ فقيه إمام حجة",
+    "teachers": ["yahya_ibn_said"],
+    "students": ["al_humaydi"],
+    "sources": ["تقريب التهذيب", "سير أعلام النبلاء"]
+  },
+  {
+    "id": "umar_ibn_al_khattab",
+    "name": "عمر بن الخطاب بن نفيل القرشي العدوي",
+    "kunya": "أبو حفص",
+    "death_year_hijri": 23,
+    "generation": "صحابي",
+    "rank": "صحابي جليل، ثاني الخلفاء الراشدين",
+    "teachers": [],
+    "students": ["alqamah_ibn_waqqas"],
+    "sources": ["الإصابة في تمييز الصحابة", "تقريب التهذيب"]
+  }
+]
