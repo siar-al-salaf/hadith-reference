@@ -21,13 +21,14 @@ jobs:
       - name: Validate JSON syntax and narrator references
         run: |
           python -c '
-          import glob, json, sys
+          import glob, json, os, sys
 
           schema_files = glob.glob("schemas/**/*.json", recursive=True)
-          book_files = glob.glob("data/books/*.json", recursive=True)
+          all_book_files = glob.glob("data/books/*.json", recursive=True)
+          book_files = [p for p in all_book_files if os.path.basename(p) != "index.json"]
           narrator_files = glob.glob("data/narrators/*.json", recursive=True)
 
-          for path in schema_files + book_files + narrator_files:
+          for path in schema_files + all_book_files + narrator_files:
               with open(path, encoding="utf-8") as f:
                   json.load(f)
 
