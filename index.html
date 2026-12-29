@@ -156,17 +156,117 @@
       border-right: 4px solid var(--primary);
       border-radius: 10px;
       padding: 12px 14px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: #274441;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
     .isnad strong {
       color: var(--primary-dark);
+      margin-left: 4px;
+    }
+
+    .narrator-link {
+      background: #ffffff;
+      border: 1px solid #c9e6e1;
+      color: var(--primary-dark);
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .narrator-link:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .arrow {
+      color: var(--muted);
+      font-weight: 700;
     }
 
     .empty {
       text-align: center;
       color: var(--muted);
+    }
+
+    /* نافذة ترجمة الراوي */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+    }
+
+    .bio-row {
+      padding: 8px 0;
+      border-bottom: 1px solid #eef3f2;
+      font-size: 0.94rem;
+    }
+
+    .bio-row:last-child {
+      border-bottom: none;
+    }
+
+    .bio-label {
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 6px;
     }
   </style>
 </head>
@@ -188,6 +288,17 @@
     </div>
   </div>
 
+  <!-- نافذة ترجمة الراوي -->
+  <div id="narratorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">ترجمة الراوي</h2>
+        <button id="closeModalBtn" class="close-btn" type="button">إغلاق</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
   <script>
     let narratorsMap = {};
     let currentHadiths = [];
@@ -201,7 +312,7 @@
         ]);
         const indexData = await indexRes.json();
         const narrators = await narratorsRes.json();
-        narrators.forEach(n => { narratorsMap[n.id] = n.name; });
+        narrators.forEach(n => { narratorsMap[n.id] = n; });
 
         const select = document.getElementById('bookSelect');
         indexData.books.forEach(b => {
@@ -221,6 +332,8 @@
           toggleBtn.textContent = showTashkeel ? 'التشكيل: مفعّل' : 'التشكيل: مخفي';
           renderHadiths();
         });
+
+        setupModal();
 
         if (indexData.books.length > 0) {
           await loadBook(indexData.books[0].path);
@@ -242,6 +355,47 @@
       return text.replace(/[\u064B-\u065F\u0670]/g, '');
     }
 
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openNarratorModal(id) {
+      const n = narratorsMap[id];
+      const titleEl = document.getElementById('modalTitle');
+      const bodyEl = document.getElementById('modalBody');
+
+      if (!n) {
+        titleEl.textContent = 'ترجمة الراوي';
+        bodyEl.innerHTML = `<div class="bio-row">لا توجد ترجمة مسجلة للمعرّف: <code>${escapeHtml(id)}</code></div>`;
+      } else {
+        titleEl.textContent = n.name || id;
+        const death = n.death_year_hijri ? `${n.death_year_hijri} هـ` : 'غير مذكور';
+        const sources = Array.isArray(n.sources) && n.sources.length ? n.sources.join('، ') : 'غير مذكور';
+        bodyEl.innerHTML = `
+          <div class="bio-row"><span class="bio-label">الكنية:</span> ${escapeHtml(n.kunya || '—')}</div>
+          <div class="bio-row"><span class="bio-label">الوفاة:</span> ${escapeHtml(death)}</div>
+          <div class="bio-row"><span class="bio-label">الطبقة:</span> ${escapeHtml(n.generation || '—')}</div>
+          <div class="bio-row"><span class="bio-label">الرتبة:</span> ${escapeHtml(n.rank || '—')}</div>
+          <div class="bio-row"><span class="bio-label">المصادر:</span> ${escapeHtml(sources)}</div>
+        `;
+      }
+
+      document.getElementById('narratorModal').classList.add('open');
+    }
+
+    function setupModal() {
+      const backdrop = document.getElementById('narratorModal');
+      const closeBtn = document.getElementById('closeModalBtn');
+      closeBtn.addEventListener('click', () => backdrop.classList.remove('open'));
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    }
+
     function renderHadiths() {
       const q = document.getElementById('searchInput').value.trim();
       const container = document.getElementById('hadithList');
@@ -258,7 +412,12 @@
       }
 
       container.innerHTML = filtered.map(h => {
-        const isnadNames = (h.isnad || []).map(id => narratorsMap[id] || id).join(' ← ');
+        const isnadItems = (h.isnad || []).map((id, idx) => {
+          const name = narratorsMap[id]?.name || id;
+          const sep = idx < (h.isnad.length - 1) ? '<span class="arrow">←</span>' : '';
+          return `<button type="button" class="narrator-link" data-narrator-id="${escapeHtml(id)}">${escapeHtml(name)}</button>${sep}`;
+        }).join('');
+
         const grade = h.grade?.status || 'unknown';
         const text = showTashkeel
           ? (h.arabic_text || '')
@@ -267,14 +426,18 @@
         return `
           <article class="card">
             <div class="card-head">
-              <div class="meta">حديث رقم ${h.number}${h.chapter_title ? ` — ${h.chapter_title}` : ''}</div>
-              <span class="badge">${grade}</span>
+              <div class="meta">حديث رقم ${h.number}${h.chapter_title ? ` — ${escapeHtml(h.chapter_title)}` : ''}</div>
+              <span class="badge">${escapeHtml(grade)}</span>
             </div>
-            <p class="hadith-text">${text}</p>
-            <div class="isnad"><strong>الإسناد:</strong> ${isnadNames}</div>
+            <p class="hadith-text">${escapeHtml(text)}</p>
+            <div class="isnad"><strong>الإسناد:</strong> ${isnadItems || '—'}</div>
           </article>
         `;
       }).join('');
+
+      container.querySelectorAll('.narrator-link').forEach(btn => {
+        btn.addEventListener('click', () => openNarratorModal(btn.dataset.narratorId));
+      });
     }
 
     init();
