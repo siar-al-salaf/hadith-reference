@@ -3,17 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة التحكم - إضافة حديث</title>
+  <title>لوحة التحكم - مرجع الحديث النبوي</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 750px; margin: 0 auto; padding: 20px; background: #f3f4f6; color: #1f2937; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 0 auto; padding: 20px; background: #f3f4f6; color: #1f2937; }
     .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; }
     h1, h2 { margin-top: 0; color: #0f766e; }
     label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 14px; }
     input, textarea, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; box-sizing: border-box; font-family: inherit; }
-    textarea { min-height: 90px; }
-    button { background: #0f766e; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 16px; width: 100%; font-weight: 600; }
+    textarea { min-height: 85px; }
+    button { background: #0f766e; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 14px; width: 100%; font-weight: 600; }
     button:hover { background: #115e59; }
-    .status { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { width: auto; background: #e5e7eb; color: #1f2937; margin-top: 0; padding: 10px 16px; }
+    .tab-btn.active { background: #0f766e; color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .status { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-size: 14px; }
     .ok { background: #d1fae5; color: #065f46; display: block; }
     .err { background: #fee2e2; color: #991b1b; display: block; }
     .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
@@ -21,51 +26,81 @@
 </head>
 <body>
   <div class="card">
-    <h1>لوحة التحكم — إضافة حديث</h1>
-    <p class="hint">يتم حفظ إعدادات الاتصال في متصفحك فقط ولا تُرفع للمستودع أبداً.</p>
-
-    <label>اسم المستخدم أو المنظمة على GitHub (Owner)</label>
+    <h1>لوحة التحكم — مرجع الحديث النبوي</h1>
+    <p class="hint">تُحفظ بيانات الاتصال في متصفحك فقط. عند الانتهاء من الإدخال احذف <code>admin.html</code> من المستودع.</p>
+    <label>Owner</label>
     <input id="owner" placeholder="مثال: siar-al-salaf" />
-
-    <label>اسم المستودع (Repo)</label>
+    <label>Repo</label>
     <input id="repo" value="hadith-reference" />
-
-    <label>رمز الوصول الشخصي (GitHub Token)</label>
+    <label>GitHub Token</label>
     <input id="token" type="password" placeholder="ghp_..." />
-    <div class="hint">يجب أن يملك الرمز صلاحية <code>repo</code> (تعديل المحتوى).</div>
   </div>
 
   <div class="card">
-    <h2>بيانات الحديث الجديد</h2>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="hadithTab">إضافة حديث</button>
+      <button class="tab-btn" data-tab="narratorTab">إضافة راوٍ</button>
+      <button class="tab-btn" data-tab="bookTab">إضافة كتاب جديد</button>
+    </div>
 
-    <label>مسار ملف الكتاب</label>
-    <input id="bookPath" value="data/books/bukhari.json" />
+    <!-- إضافة حديث -->
+    <div id="hadithTab" class="panel active">
+      <h2>إضافة حديث إلى كتاب</h2>
+      <label>مسار ملف الكتاب</label>
+      <input id="hBookPath" value="data/books/bukhari.json" />
+      <label>رقم الحديث</label>
+      <input id="hNumber" type="number" min="1" />
+      <label>عنوان الباب</label>
+      <input id="hChapter" />
+      <label>نص الحديث بالتشكيل</label>
+      <textarea id="hArabic"></textarea>
+      <label>نص الحديث بدون تشكيل (اختياري)</label>
+      <textarea id="hPlain"></textarea>
+      <label>معرفات الرواة في الإسناد (مفصولة بفاصلة)</label>
+      <input id="hIsnad" placeholder="abdullah_ibn_umar, umar_ibn_al_khattab" />
+      <label>الدرجة</label>
+      <select id="hGrade">
+        <option value="sahih">sahih</option>
+        <option value="hasan">hasan</option>
+        <option value="daif">daif</option>
+        <option value="mawdu">mawdu</option>
+        <option value="unknown">unknown</option>
+      </select>
+      <button id="saveHadithBtn">حفظ الحديث</button>
+    </div>
 
-    <label>رقم الحديث</label>
-    <input id="number" type="number" min="1" placeholder="مثال: 2" />
+    <!-- إضافة راوٍ -->
+    <div id="narratorTab" class="panel">
+      <h2>إضافة راوٍ إلى narrators.json</h2>
+      <label>المعرّف (snake_case)</label>
+      <input id="nId" placeholder="abdullah_ibn_umar" />
+      <label>الاسم الكامل</label>
+      <input id="nName" placeholder="عبد الله بن عمر بن الخطاب العدوي القرشي" />
+      <label>الكنية</label>
+      <input id="nKunya" placeholder="أبو عبد الرحمن" />
+      <label>سنة الوفاة (هجري)</label>
+      <input id="nDeath" type="number" placeholder="73" />
+      <label>الطبقة</label>
+      <input id="nGen" placeholder="صحابي" />
+      <label>الرتبة (الجرح والتعديل)</label>
+      <input id="nRank" placeholder="صحابي جليل، عالم فقيه" />
+      <label>المصادر (مفصولة بفاصلة)</label>
+      <input id="nSources" placeholder="تقريب التهذيب, الإصابة في تمييز الصحابة" />
+      <button id="saveNarratorBtn">حفظ الراوي</button>
+    </div>
 
-    <label>عنوان الباب (Chapter Title)</label>
-    <input id="chapterTitle" placeholder="مثال: كتاب بدء الوحي" />
+    <!-- إضافة كتاب -->
+    <div id="bookTab" class="panel">
+      <h2>إنشاء كتاب جديد وتحديث الفهرس</h2>
+      <label>معرّف الكتاب (book_id)</label>
+      <input id="bId" placeholder="muslim" />
+      <label>عنوان الكتاب</label>
+      <input id="bTitle" placeholder="المسند الصحيح المختصر (صحيح مسلم)" />
+      <label>معرّف المؤلف (author_id)</label>
+      <input id="bAuthor" placeholder="muslim_ibn_al_hajjaj" />
+      <button id="saveBookBtn">إنشاء الكتاب وتحديث الفهرس</button>
+    </div>
 
-    <label>نص الحديث بالتشكيل (arabic_text)</label>
-    <textarea id="arabicText" placeholder="اكتب الحديث بالتشكيل..."></textarea>
-
-    <label>نص الحديث بدون تشكيل (plain_text - للبحث)</label>
-    <textarea id="plainText" placeholder="اتركه فارغاً ليُزال التشكيل تلقائياً..."></textarea>
-
-    <label>معرفات الرواة في الإسناد (مفصولة بفاصلة)</label>
-    <input id="isnad" placeholder="مثال: al_humaydi, sufyan_ibn_uyaynah" />
-
-    <label>درجة الحديث</label>
-    <select id="grade">
-      <option value="sahih">sahih (صحيح)</option>
-      <option value="hasan">hasan (حسن)</option>
-      <option value="daif">daif (ضعيف)</option>
-      <option value="mawdu">mawdu (موضوع)</option>
-      <option value="unknown">unknown (غير محدد)</option>
-    </select>
-
-    <button id="saveBtn">حفظ الحديث مباشرة في GitHub</button>
     <div id="status" class="status"></div>
   </div>
 
@@ -75,26 +110,34 @@
     const tokenEl = document.getElementById('token');
     const statusEl = document.getElementById('status');
 
-    // استرجاع الإعدادات المحفوظة في المتصفح
     ownerEl.value = localStorage.getItem('gh_owner') || '';
     repoEl.value = localStorage.getItem('gh_repo') || 'hadith-reference';
     tokenEl.value = localStorage.getItem('gh_token') || '';
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
 
     function showStatus(msg, isOk) {
       statusEl.textContent = msg;
       statusEl.className = 'status ' + (isOk ? 'ok' : 'err');
     }
+    function removeDiacritics(text) { return text.replace(/[\u064B-\u065F\u0670]/g, ''); }
+    function utf8ToBase64(str) { return btoa(unescape(encodeURIComponent(str))); }
+    function base64ToUtf8(str) { return decodeURIComponent(escape(atob(str))); }
 
-    function removeDiacritics(text) {
-      return text.replace(/[\u064B-\u065F\u0670]/g, '');
-    }
-
-    function utf8ToBase64(str) {
-      return btoa(unescape(encodeURIComponent(str)));
-    }
-
-    function base64ToUtf8(str) {
-      return decodeURIComponent(escape(atob(str)));
+    function getAuth() {
+      const owner = ownerEl.value.trim(), repo = repoEl.value.trim(), token = tokenEl.value.trim();
+      if (!owner || !repo || !token) throw new Error('يرجى إدخال Owner و Repo و Token.');
+      localStorage.setItem('gh_owner', owner);
+      localStorage.setItem('gh_repo', repo);
+      localStorage.setItem('gh_token', token);
+      return { owner, repo, token };
     }
 
     async function ghFetch(url, token, options = {}) {
@@ -114,77 +157,117 @@
       return res.json();
     }
 
-    document.getElementById('saveBtn').addEventListener('click', async () => {
-      const owner = ownerEl.value.trim();
-      const repo = repoEl.value.trim();
-      const token = tokenEl.value.trim();
-      const bookPath = document.getElementById('bookPath').value.trim();
-      const number = parseInt(document.getElementById('number').value, 10);
-      const chapterTitle = document.getElementById('chapterTitle').value.trim();
-      const arabicText = document.getElementById('arabicText').value.trim();
-      const plainInput = document.getElementById('plainText').value.trim();
-      const isnadRaw = document.getElementById('isnad').value.trim();
-      const grade = document.getElementById('grade').value;
+    async function getJsonFile(owner, repo, token, path) {
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const file = await ghFetch(url, token);
+      return { sha: file.sha, data: JSON.parse(base64ToUtf8(file.content)), url };
+    }
 
-      if (!owner || !repo || !token) return showStatus('يرجى إدخال Owner و Repo و Token.', false);
-      if (!bookPath || !number || !arabicText) return showStatus('يرجى إدخال مسار الكتاب ورقم الحديث ونصه.', false);
+    async function putJsonFile(url, token, data, sha, message) {
+      const body = { message, content: utf8ToBase64(JSON.stringify(data, null, 2)) };
+      if (sha) body.sha = sha;
+      await ghFetch(url, token, { method: 'PUT', body: JSON.stringify(body) });
+    }
 
-      localStorage.setItem('gh_owner', owner);
-      localStorage.setItem('gh_repo', repo);
-      localStorage.setItem('gh_token', token);
-
+    document.getElementById('saveHadithBtn').addEventListener('click', async () => {
       try {
-        showStatus('جاري قراءة ملف الكتاب...', true);
-        const bookApi = `https://api.github.com/repos/${owner}/${repo}/contents/${bookPath}`;
-        const bookFile = await ghFetch(bookApi, token);
-        const bookData = JSON.parse(base64ToUtf8(bookFile.content));
+        const { owner, repo, token } = getAuth();
+        const bookPath = document.getElementById('hBookPath').value.trim();
+        const number = parseInt(document.getElementById('hNumber').value, 10);
+        const arabicText = document.getElementById('hArabic').value.trim();
+        if (!bookPath || !number || !arabicText) throw new Error('أكمل مسار الكتاب ورقم الحديث ونصه.');
 
-        const newHadith = {
-          id: `${bookData.book_id}_${number}`,
-          chapter_title: chapterTitle,
+        showStatus('جاري حفظ الحديث...', true);
+        const bookFile = await getJsonFile(owner, repo, token, bookPath);
+        const plainInput = document.getElementById('hPlain').value.trim();
+        const isnadRaw = document.getElementById('hIsnad').value.trim();
+
+        bookFile.data.hadiths = bookFile.data.hadiths || [];
+        bookFile.data.hadiths.push({
+          id: `${bookFile.data.book_id}_${number}`,
+          chapter_title: document.getElementById('hChapter').value.trim(),
           number,
           arabic_text: arabicText,
           plain_text: plainInput || removeDiacritics(arabicText),
           isnad: isnadRaw ? isnadRaw.split(',').map(s => s.trim()).filter(Boolean) : [],
-          grade: { status: grade, source: bookData.title }
-        };
-
-        bookData.hadiths = bookData.hadiths || [];
-        bookData.hadiths.push(newHadith);
-
-        await ghFetch(bookApi, token, {
-          method: 'PUT',
-          body: JSON.stringify({
-            message: `Add hadith #${number} to ${bookData.book_id}`,
-            content: utf8ToBase64(JSON.stringify(bookData, null, 2)),
-            sha: bookFile.sha
-          })
+          grade: { status: document.getElementById('hGrade').value, source: bookFile.data.title }
         });
 
-        // تحديث عدد الأحاديث في index.json
-        const indexApi = `https://api.github.com/repos/${owner}/${repo}/contents/data/books/index.json`;
-        const indexFile = await ghFetch(indexApi, token);
-        const indexData = JSON.parse(base64ToUtf8(indexFile.content));
-        const entry = indexData.books.find(b => b.path === bookPath);
-        if (entry) {
-          entry.hadith_count = bookData.hadiths.length;
-          indexData.updated_at = new Date().toISOString().slice(0, 10);
-          await ghFetch(indexApi, token, {
-            method: 'PUT',
-            body: JSON.stringify({
-              message: `Update index count for ${bookData.book_id}`,
-              content: utf8ToBase64(JSON.stringify(indexData, null, 2)),
-              sha: indexFile.sha
-            })
-          });
-        }
+        await putJsonFile(bookFile.url, token, bookFile.data, bookFile.sha, `Add hadith #${number} to ${bookFile.data.book_id}`);
 
-        showStatus(`تم حفظ الحديث رقم ${number} وتحديث الفهرس بنجاح!`, true);
-        document.getElementById('arabicText').value = '';
-        document.getElementById('plainText').value = '';
-      } catch (e) {
-        showStatus(`حدث خطأ: ${e.message}`, false);
-      }
+        const indexFile = await getJsonFile(owner, repo, token, 'data/books/index.json');
+        const entry = indexFile.data.books.find(b => b.path === bookPath);
+        if (entry) {
+          entry.hadith_count = bookFile.data.hadiths.length;
+          indexFile.data.updated_at = new Date().toISOString().slice(0, 10);
+          await putJsonFile(indexFile.url, token, indexFile.data, indexFile.sha, `Update index count for ${bookFile.data.book_id}`);
+        }
+        showStatus('تم حفظ الحديث وتحديث الفهرس بنجاح!', true);
+      } catch (e) { showStatus(e.message, false); }
+    });
+
+    document.getElementById('saveNarratorBtn').addEventListener('click', async () => {
+      try {
+        const { owner, repo, token } = getAuth();
+        const id = document.getElementById('nId').value.trim();
+        const name = document.getElementById('nName').value.trim();
+        if (!id || !name) throw new Error('أدخل معرّف الراوي واسمه.');
+
+        showStatus('جاري حفظ الراوي...', true);
+        const path = 'data/narrators/narrators.json';
+        const file = await getJsonFile(owner, repo, token, path);
+        if (file.data.some(n => n.id === id)) throw new Error('هذا المعرّف موجود مسبقاً.');
+
+        const sourcesRaw = document.getElementById('nSources').value.trim();
+        file.data.push({
+          id,
+          name,
+          kunya: document.getElementById('nKunya').value.trim(),
+          death_year_hijri: parseInt(document.getElementById('nDeath').value, 10) || null,
+          generation: document.getElementById('nGen').value.trim(),
+          rank: document.getElementById('nRank').value.trim(),
+          teachers: [],
+          students: [],
+          sources: sourcesRaw ? sourcesRaw.split(',').map(s => s.trim()).filter(Boolean) : []
+        });
+
+        await putJsonFile(file.url, token, file.data, file.sha, `Add narrator ${id}`);
+        showStatus('تم حفظ الراوي بنجاح!', true);
+      } catch (e) { showStatus(e.message, false); }
+    });
+
+    document.getElementById('saveBookBtn').addEventListener('click', async () => {
+      try {
+        const { owner, repo, token } = getAuth();
+        const bookId = document.getElementById('bId').value.trim();
+        const title = document.getElementById('bTitle').value.trim();
+        if (!bookId || !title) throw new Error('أدخل معرّف الكتاب وعنوانه.');
+
+        showStatus('جاري إنشاء الكتاب...', true);
+        const path = `data/books/${bookId}.json`;
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+        const bookData = {
+          book_id: bookId,
+          title,
+          author_id: document.getElementById('bAuthor').value.trim(),
+          hadiths: []
+        };
+        await putJsonFile(url, token, bookData, null, `Create book ${bookId}`);
+
+        const indexFile = await getJsonFile(owner, repo, token, 'data/books/index.json');
+        indexFile.data.books.push({
+          book_id: bookId,
+          title,
+          author_id: bookData.author_id,
+          path,
+          hadith_count: 0,
+          status: 'draft'
+        });
+        indexFile.data.updated_at = new Date().toISOString().slice(0, 10);
+        await putJsonFile(indexFile.url, token, indexFile.data, indexFile.sha, `Add ${bookId} to index`);
+
+        showStatus('تم إنشاء الكتاب وإضافته إلى الفهرس بنجاح!', true);
+      } catch (e) { showStatus(e.message, false); }
     });
   </script>
 </body>
