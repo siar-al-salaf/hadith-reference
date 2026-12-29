@@ -1,0 +1,50 @@
+name: Add Narrator
+description: Propose adding a new narrator biography to data/narrators/narrators.json.
+title: "[Narrator]: <id> - <name>"
+labels: ["data", "narrator"]
+body:
+  - type: input
+    id: id
+    attributes:
+      label: Narrator ID (snake_case)
+      placeholder: e.g., al_bukhari
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Full Name (Arabic)
+      placeholder: e.g., محمد بن إسماعيل البخاري
+    validations:
+      required: true
+  - type: input
+    id: kunya
+    attributes:
+      label: Kunya
+      placeholder: e.g., أبو عبد الله
+  - type: input
+    id: death_year_hijri
+    attributes:
+      label: Death Year (Hijri)
+      placeholder: e.g., 256
+    validations:
+      required: true
+  - type: input
+    id: generation
+    attributes:
+      label: Generation (Tabaqa)
+      placeholder: e.g., كبار الحادية عشرة
+  - type: input
+    id: rank
+    attributes:
+      label: Jarh & Ta'dil Rank
+      placeholder: e.g., إمام حافظ ثقة
+    validations:
+      required: true
+  - type: input
+    id: sources
+    attributes:
+      label: Classical Biographical Sources (comma-separated)
+      placeholder: e.g., تقريب التهذيب, سير أعلام النبلاء
+    validations:
+      required: true
