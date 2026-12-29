@@ -1,0 +1,51 @@
+name: Add Hadith
+description: Propose adding a new Hadith entry to a book collection.
+title: "[Hadith]: <book_id> - <number>"
+labels: ["data", "hadith"]
+body:
+  - type: input
+    id: book_id
+    attributes:
+      label: Book ID
+      placeholder: e.g., bukhari
+    validations:
+      required: true
+  - type: input
+    id: number
+    attributes:
+      label: Hadith Number
+      placeholder: e.g., 2
+    validations:
+      required: true
+  - type: textarea
+    id: arabic_text
+    attributes:
+      label: Arabic Text (with diacritics)
+    validations:
+      required: true
+  - type: input
+    id: isnad
+    attributes:
+      label: Isnad Narrator IDs (comma-separated)
+      placeholder: e.g., al_humaydi, sufyan_ibn_uyaynah
+    validations:
+      required: true
+  - type: dropdown
+    id: grade
+    attributes:
+      label: Grade Status
+      options:
+        - sahih
+        - hasan
+        - daif
+        - mawdu
+        - unknown
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Classical Source Reference
+      placeholder: e.g., Sahih al-Bukhari, Kitab al-Iman
+    validations:
+      required: true
