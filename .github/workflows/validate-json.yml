@@ -20,7 +20,7 @@ jobs:
 
       - name: Validate JSON syntax and narrator references
         run: |
-          python -c '
+          python - <<'EOF'
           import glob, json, os, sys
 
           schema_files = glob.glob("schemas/**/*.json", recursive=True)
@@ -28,29 +28,41 @@ jobs:
           book_files = [p for p in all_book_files if os.path.basename(p) != "index.json"]
           narrator_files = glob.glob("data/narrators/*.json", recursive=True)
 
+          def load_json_file(path):
+              try:
+                  with open(path, encoding="utf-8") as f:
+                      return json.load(f)
+              except Exception as e:
+                  print(f"JSON error in {path}: {e}")
+                  sys.exit(1)
+
           for path in schema_files + all_book_files + narrator_files:
-              with open(path, encoding="utf-8") as f:
-                  json.load(f)
+              load_json_file(path)
 
           narrator_ids = set()
           for path in narrator_files:
-              with open(path, encoding="utf-8") as f:
-                  narrators = json.load(f)
-                  for n in narrators:
+              narrators = load_json_file(path)
+              if isinstance(narrators, dict) and isinstance(narrators.get("generations"), list):
+                  continue
+              if not isinstance(narrators, list):
+                  print(f"Expected list in narrator file {path}")
+                  sys.exit(1)
+              for n in narrators:
+                  if isinstance(n, dict) and "id" in n:
                       narrator_ids.add(n["id"])
 
           missing = []
           for path in book_files:
-              with open(path, encoding="utf-8") as f:
-                  book = json.load(f)
-                  for h in book.get("hadiths", []):
-                      for rid in h.get("isnad", []):
-                          if rid not in narrator_ids:
-                              missing.append((path, h["id"], rid))
+              book = load_json_file(path)
+              for h in book.get("hadiths", []):
+                  hid = h.get("id", h.get("number", "?"))
+                  for rid in h.get("isnad", []):
+                      if rid not in narrator_ids:
+                          missing.append((path, hid, rid))
 
           if missing:
               print("Missing narrator IDs in isnad:", missing)
               sys.exit(1)
 
           print(f"OK: {len(book_files)} book(s), {len(narrator_ids)} narrator(s) verified.")
-          '
+          EOF
