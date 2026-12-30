@@ -18,7 +18,10 @@
     .data-table th, .data-table td { border-bottom:1px solid #e2e8f0; padding:10px 8px; text-align:right; vertical-align:top; }
     .data-table th { background:#f8fafc; font-weight:700; }
     .modal-body { max-height:75vh; overflow-y:auto; }
-    .muted-note { font-size:0.85rem; color:#64748b; margin-top:4px; }
+    .muted-note { font-size:0.85rem; color:#64748b; margin-top:6px; line-height:1.5; }
+    .rtl-input { direction:rtl; text-align:right; unicode-bidi:plaintext; }
+    .dup-box { margin-top:12px; padding:12px; border-radius:10px; border:1px solid #f59e0b; background:#fffbeb; color:#78350f; }
+    .dup-list { margin:8px 0 12px; padding-right:18px; max-height:150px; overflow-y:auto; font-size:0.9rem; }
   </style>
 </head>
 <body>
@@ -177,12 +180,12 @@
 
         <div style="margin-top:14px;">
           <label class="field-label" for="editArabicText">متن الحديث (بالتشكيل — بدون سند)</label>
-          <textarea id="editArabicText" class="edit-textarea"></textarea>
+          <textarea id="editArabicText" class="edit-textarea rtl-input"></textarea>
         </div>
 
         <div style="margin-top:12px;">
           <label class="field-label" for="editPlainText">متن الحديث (بدون تشكيل — للبحث)</label>
-          <textarea id="editPlainText" class="edit-textarea" style="min-height:80px;font-family:inherit;font-size:0.98rem;"></textarea>
+          <textarea id="editPlainText" class="edit-textarea rtl-input" style="min-height:80px;font-family:inherit;font-size:0.98rem;"></textarea>
         </div>
 
         <div style="margin-top:16px; display:flex; gap:10px; justify-content:flex-end;">
@@ -203,19 +206,19 @@
       <div class="modal-body">
         <div class="edit-grid two-col">
           <div>
-            <label class="field-label" for="narId">المعرّف (id)</label>
-            <input id="narId" type="text" placeholder="مثال: ibn_umar" />
+            <label class="field-label" for="narId">المعرّف (يُولّد تلقائياً إن تُرك فارغاً)</label>
+            <input id="narId" type="text" placeholder="مثال: salim_ibn_abdullah" />
           </div>
           <div>
             <label class="field-label" for="narGen">الجيل</label>
             <select id="narGen"></select>
           </div>
           <div>
-            <label class="field-label" for="narShort">الاسم المختصر (short_name)</label>
-            <input id="narShort" type="text" placeholder="مثال: ابن عمر" />
+            <label class="field-label" for="narShort">الاسم المختصر</label>
+            <input id="narShort" type="text" placeholder="مثال: سالم" />
           </div>
           <div>
-            <label class="field-label" for="narName">الاسم الكامل (name)</label>
+            <label class="field-label" for="narName">الاسم الكامل</label>
             <input id="narName" type="text" />
           </div>
           <div>
@@ -250,7 +253,7 @@
     </div>
   </div>
 
-  <!-- نافذة إضافة قائمة رواة أو كتب دفعة واحدة -->
+  <!-- نافذة إضافة قائمة رواة أو كتب (نصوص بسيطة بدون أكواد) -->
   <div id="bulkModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal" style="max-width:min(680px, 96vw);">
       <div class="modal-head">
@@ -259,14 +262,24 @@
       </div>
       <div class="modal-body">
         <div id="bulkGenWrap" style="margin-bottom:10px;">
-          <label class="field-label" for="bulkGenSelect">الجيل المستهدف (للقائمة النصية أو للرواة بلا جيل)</label>
+          <label class="field-label" for="bulkGenSelect">الجيل المستهدف</label>
           <select id="bulkGenSelect"></select>
         </div>
-        <label class="field-label" for="bulkTextarea">مصفوفة JSON أو أسطر (معرّف | مختصر | اسم كامل)</label>
-        <textarea id="bulkTextarea" class="edit-textarea" style="min-height:220px;font-family:monospace;font-size:0.9rem;" placeholder='[{"id":"...","short_name":"...","name":"..."}]'></textarea>
+        <label class="field-label" for="bulkTextarea" id="bulkLabel">اكتب سطراً لكل عنصر (بدون أقواس أو أكواد)</label>
+        <textarea id="bulkTextarea" class="edit-textarea rtl-input" style="min-height:210px;font-family:inherit;font-size:1rem;"></textarea>
         <div class="muted-note" id="bulkHint"></div>
-        <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
-          <button id="applyBulkBtn" class="small-btn primary" type="button">استيراد القائمة</button>
+
+        <div id="dupWarningBox" class="dup-box" style="display:none;">
+          <strong>تنبيه: تم العثور على عناصر مكررة (لم يُمنع الإدخال):</strong>
+          <ul id="dupList" class="dup-list"></ul>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="removeDupsAndContinueBtn" class="small-btn primary" type="button">حذف التكرار وإكمال العملية</button>
+            <button id="allowDupsAndContinueBtn" class="small-btn" type="button">السماح بالتكرار وإكمال العملية</button>
+          </div>
+        </div>
+
+        <div id="bulkPrimaryActions" style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
+          <button id="applyBulkBtn" class="small-btn primary" type="button">فحص واستيراد القائمة</button>
         </div>
       </div>
     </div>
@@ -282,12 +295,12 @@
       <div class="modal-body">
         <div class="edit-grid two-col">
           <div>
-            <label class="field-label" for="bookIdInput">المعرّف (book_id)</label>
+            <label class="field-label" for="bookIdInput">المعرّف (يُولّد تلقائياً إن تُرك فارغاً)</label>
             <input id="bookIdInput" type="text" placeholder="مثال: muslim" />
           </div>
           <div>
-            <label class="field-label" for="bookAuthorInput">معرّف المؤلف (author_id)</label>
-            <input id="bookAuthorInput" type="text" placeholder="مثال: muslim_ibn_al_hajjaj" />
+            <label class="field-label" for="bookAuthorInput">المؤلف (اختياري)</label>
+            <input id="bookAuthorInput" type="text" placeholder="مثال: مسلم بن الحجاج" />
           </div>
           <div style="grid-column:1 / -1;">
             <label class="field-label" for="bookTitleInput">اسم الكتاب</label>
@@ -314,7 +327,8 @@
     let session = null;
     let booksIndex = { books: [] };
     let booksIndexDirty = false;
-    let bookFilesCache = {}; // path -> { data, sha, dirty, isNew }
+    let bookFilesCache = {};
+    let deletedBookPaths = []; // { path, sha }
     let currentBookPath = '';
     let currentBookData = null;
     let narratorsMap = {};
@@ -325,11 +339,22 @@
     let editingNarratorId = null;
     let editingBookPath = null;
     let bulkMode = 'narrators';
+    let pendingBulkAnalysis = null;
 
     const escapeHtml = (s = '') => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     const stripDiacritics = (t = '') => t.replace(/[\u064B-\u065F\u0670]/g, '');
+    const normalizeArabicName = (t = '') => stripDiacritics(String(t || '')).replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim().toLowerCase();
     const normalizeGrade = (s = '') => ALLOWED_GRADES.includes((s || '').trim()) ? s.trim() : 'unknown';
     const splitCsv = (v = '') => v.split(/[،,]/).map(x => x.trim()).filter(Boolean);
+
+    function makeSlugId(text, prefix = 'item') {
+      const cleaned = stripDiacritics(String(text || ''))
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      if (cleaned) return cleaned;
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
 
     function setStatus(msg, isError = false) {
       const el = document.getElementById('statusBanner');
@@ -375,6 +400,20 @@
       return res.json();
     }
 
+    async function ghDeleteFile(path, sha, message) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(session.owner)}/${encodeURIComponent(session.repo)}/contents/${path}`;
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${session.token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message, sha })
+      });
+      if (!res.ok && res.status !== 404) throw new Error(`فشل حذف ${path} (${res.status})`);
+    }
+
     function rebuildNarratorsIndex() {
       narratorsList = [];
       narratorsMap = {};
@@ -408,6 +447,7 @@
         booksIndex._sha = idxFile.sha;
         booksIndexDirty = false;
         bookFilesCache = {};
+        deletedBookPaths = [];
 
         narratorGenerations = loadedNarrators.generations || [];
         rebuildNarratorsIndex();
@@ -437,10 +477,22 @@
         opt.textContent = `${b.title} (${b.hadith_count ?? 0})`;
         select.appendChild(opt);
       }
-      if (currentBookPath) select.value = currentBookPath;
+      if (currentBookPath && (booksIndex.books || []).some(b => b.path === currentBookPath)) {
+        select.value = currentBookPath;
+      } else if (booksIndex.books?.length) {
+        currentBookPath = booksIndex.books[0].path;
+        select.value = currentBookPath;
+      } else {
+        currentBookPath = '';
+        currentBookData = null;
+      }
     }
 
     async function loadBook(path) {
+      if (!path) {
+        document.getElementById('hadithList').innerHTML = '<div class="card empty">لا توجد كتب بعد.</div>';
+        return;
+      }
       currentBookPath = path;
       if (bookFilesCache[path]) {
         currentBookData = bookFilesCache[path].data;
@@ -675,7 +727,8 @@
           <td>${escapeHtml(b.hadith_count ?? 0)}</td>
           <td>
             <button type="button" class="small-btn" data-edit-book="${escapeHtml(b.path)}">تعديل</button>
-            <button type="button" class="small-btn" data-open-book="${escapeHtml(b.path)}">فتح الأحاديث</button>
+            <button type="button" class="small-btn" data-open-book="${escapeHtml(b.path)}">فتح</button>
+            <button type="button" class="small-btn" data-del-book="${escapeHtml(b.path)}">حذف</button>
           </td>
         </tr>
       `).join('') || '<tr><td colspan="6" class="empty">لا توجد كتب.</td></tr>';
@@ -685,6 +738,22 @@
         await loadBook(btn.dataset.openBook);
         refreshBookSelect();
         switchTab('hadiths');
+      }));
+      tbody.querySelectorAll('[data-del-book]').forEach(btn => btn.addEventListener('click', () => {
+        const path = btn.dataset.delBook;
+        const entry = booksIndex.books.find(b => b.path === path);
+        if (!entry || !confirm(`حذف الكتاب «${entry.title}» من الفهرس؟`)) return;
+        const deleteFileToo = confirm('هل تريد أيضاً حذف ملف الكتاب من GitHub عند الحفظ؟');
+        const sha = bookFilesCache[path]?.sha;
+        if (deleteFileToo && sha) {
+          deletedBookPaths.push({ path, sha });
+        }
+        delete bookFilesCache[path];
+        booksIndex.books = booksIndex.books.filter(b => b.path !== path);
+        booksIndexDirty = true;
+        refreshBookSelect();
+        renderBooksTable();
+        if (currentBookPath === path) loadBook(booksIndex.books[0]?.path || '');
       }));
     }
 
@@ -696,19 +765,100 @@
       document.getElementById('bookIdInput').value = cached?.book_id || entry?.id || '';
       document.getElementById('bookAuthorInput').value = cached?.author_id || entry?.author_id || '';
       document.getElementById('bookTitleInput').value = cached?.title || entry?.title || '';
-      document.getElementById('bookPathInput').value = entry?.path || 'data/books/';
+      document.getElementById('bookPathInput').value = entry?.path || '';
       document.getElementById('bookModal').classList.add('open');
     }
 
     function openBulkModal(mode) {
       bulkMode = mode;
+      pendingBulkAnalysis = null;
+      document.getElementById('dupWarningBox').style.display = 'none';
+      document.getElementById('bulkPrimaryActions').style.display = 'flex';
       document.getElementById('bulkModalTitle').textContent = mode === 'narrators' ? 'إضافة قائمة رواة' : 'إضافة قائمة كتب';
       document.getElementById('bulkGenWrap').style.display = mode === 'narrators' ? 'block' : 'none';
       document.getElementById('bulkHint').textContent = mode === 'narrators'
-        ? 'يدعم مصفوفة JSON أو سطور بصيغة: id | short_name | name'
-        : 'يدعم مصفوفة JSON بصيغة: [{"id":"muslim","title":"صحيح مسلم","author_id":"muslim_ibn_al_hajjaj"}]';
+        ? 'مثال لكل سطر: الاسم الكامل | الكنية أو المختصر | الوفاة | الرتبة  (أو الاسم فقط)'
+        : 'مثال لكل سطر: اسم الكتاب | المؤلف  (أو اسم الكتاب فقط)';
       document.getElementById('bulkTextarea').value = '';
       document.getElementById('bulkModal').classList.add('open');
+    }
+
+    function parsePlainNarrators(text, genObj) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const seenInBatch = new Set();
+      return lines.map((line, i) => {
+        const parts = line.split('|').map(p => p.trim());
+        const name = parts[0] || `راوٍ ${i + 1}`;
+        const shortName = parts[1] || name.split(' ')[0];
+        const death = Number(parts[2]);
+        const rank = parts[3] || '';
+        const baseId = makeSlugId(name, 'narrator');
+        const id = seenInBatch.has(baseId) ? `${baseId}_${i + 1}` : baseId;
+        seenInBatch.add(id);
+
+        const rec = { id, short_name: shortName, name, generation: genObj.title };
+        if (death > 0) rec.death_year_hijri = death;
+        if (rank) rec.rank = rank;
+        return rec;
+      });
+    }
+
+    function parsePlainBooks(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const seenInBatch = new Set();
+      return lines.map((line, i) => {
+        const parts = line.split('|').map(p => p.trim());
+        const title = parts[0] || `كتاب ${i + 1}`;
+        const author = parts[1] || 'unknown';
+        const baseId = makeSlugId(title, 'book');
+        const id = seenInBatch.has(baseId) ? `${baseId}_${i + 1}` : baseId;
+        seenInBatch.add(id);
+        return { id, title, author_id: makeSlugId(author, 'author'), path: `data/books/${id}.json`, hadith_count: 0 };
+      });
+    }
+
+    function commitBulkItems(items, allowDuplicates) {
+      if (bulkMode === 'narrators') {
+        const genObj = narratorGenerations.find(g => g.id === document.getElementById('bulkGenSelect').value);
+        if (!genObj) return;
+        let added = 0;
+        for (const item of items) {
+          const isDup = Boolean(narratorsMap[item.id]) ||
+            narratorsList.some(n => normalizeArabicName(n.name) === normalizeArabicName(item.name));
+          if (isDup && !allowDuplicates) continue;
+          const record = isDup && allowDuplicates
+            ? { ...item, id: `${item.id}_dup_${Date.now().toString(36).slice(-3)}_${added + 1}` }
+            : item;
+          genObj.items.push(record);
+          added++;
+        }
+        genObj.dirty = true;
+        rebuildNarratorsIndex();
+        renderNarratorsTable();
+        setStatus(`تم استيراد ${added} من الرواة (بانتظار الحفظ في GitHub).`);
+      } else {
+        let added = 0;
+        for (const b of items) {
+          const isDup = booksIndex.books.some(x => x.id === b.id || normalizeArabicName(x.title) === normalizeArabicName(b.title));
+          if (isDup && !allowDuplicates) continue;
+          const item = isDup && allowDuplicates
+            ? { ...b, id: `${b.id}_dup_${added + 1}`, path: `data/books/${b.id}_dup_${added + 1}.json` }
+            : b;
+          booksIndex.books.push(item);
+          bookFilesCache[item.path] = {
+            data: { book_id: item.id, title: item.title, author_id: item.author_id, hadiths: [] },
+            sha: null,
+            dirty: true,
+            isNew: true
+          };
+          added++;
+        }
+        booksIndexDirty = true;
+        refreshBookSelect();
+        renderBooksTable();
+        setStatus(`تم استيراد ${added} من الكتب (بانتظار الحفظ في GitHub).`);
+      }
+      document.getElementById('bulkModal').classList.remove('open');
     }
 
     function switchTab(tab) {
@@ -757,15 +907,19 @@
     document.getElementById('openAddNarratorBtn').addEventListener('click', () => openNarratorModal(null));
     document.getElementById('closeNarratorModal').addEventListener('click', () => document.getElementById('narratorModal').classList.remove('open'));
     document.getElementById('saveNarratorModalBtn').addEventListener('click', () => {
-      const id = document.getElementById('narId').value.trim();
       const shortName = document.getElementById('narShort').value.trim();
       const name = document.getElementById('narName').value.trim();
+      const rawId = document.getElementById('narId').value.trim();
+      const id = editingNarratorId || rawId || makeSlugId(name || shortName, 'narrator');
       const genId = document.getElementById('narGen').value;
-      if (!id || !shortName || !name) return alert('أدخل المعرّف والاسم المختصر والاسم الكامل.');
-      if (!editingNarratorId && narratorsMap[id]) return alert('المعرّف موجود مسبقاً.');
+      if (!shortName || !name) return alert('أدخل الاسم المختصر والاسم الكامل.');
 
       const genObj = narratorGenerations.find(g => g.id === genId);
       if (!genObj) return alert('اختر جيلاً صحيحاً.');
+
+      if (!editingNarratorId && narratorsMap[id]) {
+        if (!confirm('يوجد راوٍ بنفس المعرّف. هل تريد المتابعة بإضافة معرّف مميز؟')) return;
+      }
 
       if (editingNarratorId) {
         const old = narratorsMap[editingNarratorId];
@@ -773,9 +927,10 @@
         if (oldGen) { oldGen.items = oldGen.items.filter(x => x.id !== editingNarratorId); oldGen.dirty = true; }
       }
 
+      const finalId = (!editingNarratorId && narratorsMap[id]) ? `${id}_${Date.now().toString(36).slice(-3)}` : id;
       const deathVal = Number(document.getElementById('narDeath').value);
       const record = {
-        id,
+        id: finalId,
         short_name: shortName,
         name,
         kunya: document.getElementById('narKunya').value.trim() || undefined,
@@ -798,11 +953,12 @@
     document.getElementById('openAddBookBtn').addEventListener('click', () => openBookModal(null));
     document.getElementById('closeBookModal').addEventListener('click', () => document.getElementById('bookModal').classList.remove('open'));
     document.getElementById('saveBookModalBtn').addEventListener('click', () => {
-      const bookId = document.getElementById('bookIdInput').value.trim();
-      const authorId = document.getElementById('bookAuthorInput').value.trim() || 'unknown';
       const title = document.getElementById('bookTitleInput').value.trim();
+      if (!title) return alert('أدخل اسم الكتاب.');
+      const bookId = document.getElementById('bookIdInput').value.trim() || makeSlugId(title, 'book');
+      const authorRaw = document.getElementById('bookAuthorInput').value.trim() || 'unknown';
+      const authorId = makeSlugId(authorRaw, 'author');
       const path = document.getElementById('bookPathInput').value.trim() || `data/books/${bookId}.json`;
-      if (!bookId || !title) return alert('أدخل معرّف الكتاب واسمه.');
 
       let entry = booksIndex.books.find(b => b.path === editingBookPath || b.id === bookId);
       if (!entry) {
@@ -829,53 +985,38 @@
     document.getElementById('openBulkNarratorsBtn').addEventListener('click', () => openBulkModal('narrators'));
     document.getElementById('openBulkBooksBtn').addEventListener('click', () => openBulkModal('books'));
     document.getElementById('closeBulkModal').addEventListener('click', () => document.getElementById('bulkModal').classList.remove('open'));
+
     document.getElementById('applyBulkBtn').addEventListener('click', () => {
       const raw = document.getElementById('bulkTextarea').value.trim();
       if (!raw) return;
-      try {
-        if (bulkMode === 'narrators') {
-          const genObj = narratorGenerations.find(g => g.id === document.getElementById('bulkGenSelect').value);
-          if (!genObj) return alert('اختر جيلاً.');
-          let items = [];
-          if (raw.startsWith('[')) {
-            items = JSON.parse(raw);
-          } else {
-            items = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
-              const [id, short_name, name] = line.split('|').map(s => s.trim());
-              return { id, short_name: short_name || id, name: name || short_name || id };
-            });
-          }
-          for (const item of items) {
-            if (!item?.id || narratorsMap[item.id]) continue;
-            genObj.items.push({ ...item, generation: item.generation || genObj.title });
-          }
-          genObj.dirty = true;
-          rebuildNarratorsIndex();
-          renderNarratorsTable();
-        } else {
-          const items = JSON.parse(raw);
-          if (!Array.isArray(items)) return alert('يجب أن تكون القائمة مصفوفة JSON.');
-          for (const b of items) {
-            if (!b?.id || !b?.title) continue;
-            const path = b.path || `data/books/${b.id}.json`;
-            if (!booksIndex.books.some(x => x.path === path || x.id === b.id)) {
-              booksIndex.books.push({ id: b.id, title: b.title, author_id: b.author_id || 'unknown', path, hadith_count: 0 });
-            }
-            bookFilesCache[path] = {
-              data: { book_id: b.id, title: b.title, author_id: b.author_id || 'unknown', hadiths: [] },
-              sha: null,
-              dirty: true,
-              isNew: true
-            };
-          }
-          booksIndexDirty = true;
-          refreshBookSelect();
-          renderBooksTable();
-        }
-        document.getElementById('bulkModal').classList.remove('open');
-      } catch (e) {
-        alert('خطأ في صيغة القائمة: ' + e.message);
+
+      let items = [];
+      let dups = [];
+      if (bulkMode === 'narrators') {
+        const genObj = narratorGenerations.find(g => g.id === document.getElementById('bulkGenSelect').value);
+        if (!genObj) return alert('اختر جيلاً.');
+        items = parsePlainNarrators(raw, genObj);
+        dups = items.filter(it => Boolean(narratorsMap[it.id]) || narratorsList.some(n => normalizeArabicName(n.name) === normalizeArabicName(it.name))).map(it => it.name);
+      } else {
+        items = parsePlainBooks(raw);
+        dups = items.filter(it => booksIndex.books.some(x => x.id === it.id || normalizeArabicName(x.title) === normalizeArabicName(it.title))).map(it => it.title);
       }
+
+      if (dups.length > 0) {
+        pendingBulkAnalysis = items;
+        document.getElementById('dupList').innerHTML = dups.map(d => `<li>${escapeHtml(d)}</li>`).join('');
+        document.getElementById('dupWarningBox').style.display = 'block';
+        document.getElementById('bulkPrimaryActions').style.display = 'none';
+        return;
+      }
+      commitBulkItems(items, false);
+    });
+
+    document.getElementById('removeDupsAndContinueBtn').addEventListener('click', () => {
+      if (pendingBulkAnalysis) commitBulkItems(pendingBulkAnalysis, false);
+    });
+    document.getElementById('allowDupsAndContinueBtn').addEventListener('click', () => {
+      if (pendingBulkAnalysis) commitBulkItems(pendingBulkAnalysis, true);
     });
 
     document.getElementById('saveAllBtn').addEventListener('click', async () => {
@@ -887,6 +1028,10 @@
           gen.sha = putRes.content.sha;
           gen.dirty = false;
         }
+        for (const del of deletedBookPaths) {
+          await ghDeleteFile(del.path, del.sha, `Delete ${del.path} via admin panel`);
+        }
+        deletedBookPaths = [];
         for (const [path, entry] of Object.entries(bookFilesCache)) {
           if (!entry.dirty) continue;
           const putRes = await ghPutJson(path, entry.data, entry.sha, `Update ${path} via admin panel`);
@@ -895,8 +1040,7 @@
           entry.isNew = false;
         }
         if (booksIndexDirty) {
-          const idxToSave = { books: booksIndex.books };
-          const putRes = await ghPutJson('data/books/index.json', idxToSave, booksIndex._sha, 'Update books index via admin panel');
+          const putRes = await ghPutJson('data/books/index.json', { books: booksIndex.books }, booksIndex._sha, 'Update books index via admin panel');
           booksIndex._sha = putRes.content.sha;
           booksIndexDirty = false;
         }
