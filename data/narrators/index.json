@@ -1,0 +1,40 @@
+{
+  "generations": [
+    {
+      "id": "prophet",
+      "title": "رسول الله ﷺ",
+      "path": "data/narrators/prophet.json",
+      "tierClass": "tier-prophet"
+    },
+    {
+      "id": "sahaba",
+      "title": "الصحابة",
+      "path": "data/narrators/sahaba.json",
+      "tierClass": "tier-sahabi"
+    },
+    {
+      "id": "tabiin",
+      "title": "التابعون",
+      "path": "data/narrators/tabiin.json",
+      "tierClass": "tier-tabi"
+    },
+    {
+      "id": "atba_tabiin",
+      "title": "أتباع التابعين",
+      "path": "data/narrators/atba-tabiin.json",
+      "tierClass": "tier-atba"
+    },
+    {
+      "id": "atba_atba_tabiin",
+      "title": "أتباع أتباع التابعين",
+      "path": "data/narrators/atba-atba-tabiin.json",
+      "tierClass": "tier-atba"
+    },
+    {
+      "id": "later",
+      "title": "من بعدهم",
+      "path": "data/narrators/later.json",
+      "tierClass": "tier-later"
+    }
+  ]
+}
