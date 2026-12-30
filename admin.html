@@ -16,7 +16,6 @@
       <p>إضافة وتعديل وحذف كلي أو ضمني للأحاديث والرواة والكتب والأبواب</p>
     </header>
 
-    <!-- شاشة تسجيل الدخول -->
     <section id="loginSection" class="card">
       <div class="card-head">
         <div class="meta">تسجيل دخول المشرف</div>
@@ -24,7 +23,7 @@
       <div class="edit-grid two-col">
         <div>
           <label class="field-label" for="ownerInput">صاحب المستودع (Owner)</label>
-          <input id="ownerInput" type="text" placeholder="مثال: al-salaf" />
+          <input id="ownerInput" type="text" placeholder="مثال: siar-al-salaf" />
         </div>
         <div>
           <label class="field-label" for="repoInput">اسم المستودع (Repo)</label>
@@ -32,7 +31,7 @@
         </div>
       </div>
       <div style="margin-top:12px;">
-        <label class="field-label" for="tokenInput">GitHub Personal Access Token (صلاحية Contents Read/Write)</label>
+        <label class="field-label" for="tokenInput">GitHub Personal Access Token</label>
         <input id="tokenInput" type="password" placeholder="ghp_..." />
       </div>
       <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -41,7 +40,6 @@
       </div>
     </section>
 
-    <!-- منطقة التحرير بعد الدخول -->
     <section id="adminWorkspace" style="display:none;">
       <div class="controls">
         <select id="bookSelect" aria-label="اختر الكتاب"></select>
@@ -61,7 +59,6 @@
     </section>
   </div>
 
-  <!-- نافذة التعديل / الإضافة الكلية -->
   <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="modal" style="max-width:min(700px, 96vw);">
       <div class="modal-head">
@@ -84,7 +81,7 @@
           </div>
           <div>
             <label class="field-label" for="editGrade">درجة الحديث</label>
-            <input id="editGrade" type="text" placeholder="sahih / hasan / daif" />
+            <input id="editGrade" type="text" placeholder="sahih / hasan / daif / mawdu / unknown" />
           </div>
         </div>
 
@@ -117,18 +114,21 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { loadAllNarrators } from './js/narrators-loader.js';
+
     const SESSION_KEY = 'hadith_admin_session_v1';
+    const ALLOWED_GRADES = ['sahih', 'hasan', 'daif', 'mawdu', 'unknown'];
+
     let session = null;
     let booksIndex = { books: [] };
     let currentBookPath = '';
     let currentBookData = null;
     let narratorsMap = {};
     let narratorsList = [];
-    let narratorsSha = '';
-    let narratorsDirty = false;
+    let narratorGenerations = [];
     let bookDirty = false;
-    let modalMode = 'edit'; // 'edit' | 'add'
+    let modalMode = 'edit';
     let editingIndex = -1;
 
     function escapeHtml(str = '') {
@@ -141,6 +141,11 @@
 
     function stripDiacritics(text = '') {
       return text.replace(/[\u064B-\u065F\u0670]/g, '');
+    }
+
+    function normalizeGrade(status = '') {
+      const clean = status.trim();
+      return ALLOWED_GRADES.includes(clean) ? clean : 'unknown';
     }
 
     function setStatus(msg, isError = false) {
@@ -200,32 +205,30 @@
       setStatus('جاري تحميل الكتب والرواة...');
 
       try {
-        const [idxFile, narFile] = await Promise.all([
+        const [idxFile, loadedNarrators] = await Promise.all([
           ghGetJson('data/books/index.json'),
-          ghGetJson('data/narrators/narrators.json')
+          loadAllNarrators()
         ]);
         booksIndex = idxFile.data;
         booksIndex._sha = idxFile.sha;
 
-        narratorsList = narFile.data;
-        narratorsSha = narFile.sha;
-        narratorsDirty = false;
-        narratorsMap = {};
-        narratorsList.forEach(n => { narratorsMap[n.id] = n; });
+        narratorsList = loadedNarrators.list || [];
+        narratorsMap = loadedNarrators.map || {};
+        narratorGenerations = loadedNarrators.generations || [];
 
         const select = document.getElementById('bookSelect');
         select.innerHTML = '';
-        booksIndex.books.forEach(b => {
+        (booksIndex.books || []).forEach(b => {
           const opt = document.createElement('option');
           opt.value = b.path;
           opt.textContent = `${b.title} (${b.hadith_count ?? 0})`;
           select.appendChild(opt);
         });
 
-        if (booksIndex.books.length > 0) {
+        if (booksIndex.books && booksIndex.books.length > 0) {
           await loadBook(booksIndex.books[0].path);
         }
-        setStatus('تم الدخول. يمكنك الإضافة أو التعديل أو الحذف الكلي والضمني من (⋮).');
+        setStatus('تم الدخول.');
       } catch (err) {
         setStatus(err.message || 'تعذر الاتصال بـ GitHub.', true);
       }
@@ -237,6 +240,12 @@
       const file = await ghGetJson(path);
       currentBookData = file.data;
       currentBookData._sha = file.sha;
+      if (!currentBookData.book_id) {
+        currentBookData.book_id = currentBookData.id || path.split('/').pop().replace(/\.json$/i, '');
+      }
+      if (!currentBookData.author_id) {
+        currentBookData.author_id = 'unknown';
+      }
       bookDirty = false;
       renderCards();
       setStatus(`تم تحميل الكتاب: ${currentBookData.title || path}`);
@@ -244,7 +253,7 @@
 
     function getNarratorLabel(id) {
       const n = narratorsMap[id];
-      return n ? `${n.name} (${id})` : id;
+      return n ? `${n.short_name || n.name} (${id})` : id;
     }
 
     function renderCards() {
@@ -270,7 +279,7 @@
       container.innerHTML = items.map(({ h, idx }) => {
         const isnadHtml = (h.isnad || []).map((id, i) => {
           const sep = i < h.isnad.length - 1 ? '<span class="arrow">←</span>' : '';
-          return `<span class="narrator-link">${escapeHtml(narratorsMap[id]?.name || id)}</span>${sep}`;
+          return `<span class="narrator-link">${escapeHtml(narratorsMap[id]?.short_name || narratorsMap[id]?.name || id)}</span>${sep}`;
         }).join('');
 
         return `
@@ -344,7 +353,6 @@
           syncBookTitleEverywhere(val.trim());
           bookDirty = true;
           renderCards();
-          setStatus('تم تعديل اسم الكتاب محلياً. اضغط "حفظ في GitHub".');
         }
       } else if (action === 'inline-chapter') {
         const val = prompt('أدخل اسم الباب:', h.chapter_title || '');
@@ -352,15 +360,13 @@
           h.chapter_title = val.trim();
           bookDirty = true;
           renderCards();
-          setStatus('تم تعديل الباب محلياً. اضغط "حفظ في GitHub".');
         }
       } else if (action === 'inline-grade') {
-        const val = prompt('أدخل درجة الحديث (sahih / hasan / daif):', h.grade?.status || '');
+        const val = prompt('أدخل درجة الحديث (sahih / hasan / daif / mawdu / unknown):', h.grade?.status || 'unknown');
         if (val !== null && val.trim()) {
-          h.grade = { ...(h.grade || {}), status: val.trim() };
+          h.grade = { ...(h.grade || {}), status: normalizeGrade(val) };
           bookDirty = true;
           renderCards();
-          setStatus('تم تعديل درجة الحديث محلياً. اضغط "حفظ في GitHub".');
         }
       } else if (action === 'inline-first-narrator') {
         const currentFirst = (h.isnad && h.isnad[0]) || '';
@@ -370,32 +376,30 @@
           h.isnad[0] = val.trim();
           bookDirty = true;
           renderCards();
-          setStatus('تم تعديل الراوي الأول محلياً. اضغط "حفظ في GitHub".');
         }
       } else if (action === 'inline-text') {
         const val = prompt('عدّل متن الحديث (بدون سند):', h.arabic_text || '');
-        if (val !== null) {
+        if (val !== null && val.trim()) {
           h.arabic_text = val;
-          h.plain_text = stripDiacritics(val);
+          h.plain_text = stripDiacritics(val).trim() || val.trim();
           bookDirty = true;
           renderCards();
-          setStatus('تم تعديل المتن محلياً. اضغط "حفظ في GitHub".');
         }
       } else if (action === 'insert-after') {
         openModal('add', idx + 1);
       } else if (action === 'duplicate') {
         const copy = JSON.parse(JSON.stringify(h));
-        copy.number = (Number(copy.number) || 0) + 1;
+        const nextNum = (Number(copy.number) || 0) + 1;
+        copy.number = nextNum;
+        copy.id = `${currentBookData.book_id || 'book'}_${nextNum}_${Date.now().toString().slice(-4)}`;
         currentBookData.hadiths.splice(idx + 1, 0, copy);
         bookDirty = true;
         renderCards();
-        setStatus('تم نسخ البطاقة محلياً. اضغط "حفظ في GitHub".');
       } else if (action === 'delete') {
         if (confirm(`حذف كلي للبطاقة (حديث رقم ${h.number})؟`)) {
           currentBookData.hadiths.splice(idx, 1);
           bookDirty = true;
           renderCards();
-          setStatus('تم حذف البطاقة محلياً. اضغط "حفظ في GitHub".');
         }
       }
     }
@@ -478,30 +482,39 @@
     });
 
     document.getElementById('createNarratorBtn').addEventListener('click', () => {
-      const id = prompt('أدخل معرّف الراوي الجديد (إنجليزي بدون مسافات، مثال: malik_ibn_anas):');
+      const id = prompt('معرّف الراوي الجديد (إنجليزي بدون مسافات):');
       if (!id || !id.trim()) return;
       const cleanId = id.trim();
       if (narratorsMap[cleanId]) return alert('هذا المعرّف موجود مسبقاً.');
 
-      const name = prompt('أدخل اسم الراوي الكامل:');
+      const shortName = prompt('الاسم المختصر (دون الأب):');
+      if (!shortName || !shortName.trim()) return;
+      const name = prompt('الاسم الكامل:', shortName.trim());
       if (!name || !name.trim()) return;
-      const generation = prompt('الطبقة (صحابي / تابعي / أتباع التابعين):', 'تابعي') || '';
-      const rank = prompt('الرتبة (مثال: ثقة حافظ):', 'ثقة') || '';
 
+      const genIds = narratorGenerations.map(g => g.id).join(' / ');
+      const genId = prompt(`الجيل (${genIds}):`, 'tabiin') || 'tabiin';
+      const genObj = narratorGenerations.find(g => g.id === genId) || narratorGenerations[0];
+      if (!genObj) return alert('لا توجد أجيال معرفة.');
+
+      const rank = prompt('الرتبة:', 'ثقة') || '';
       const newNarrator = {
         id: cleanId,
+        short_name: shortName.trim(),
         name: name.trim(),
-        generation: generation.trim(),
+        generation: genObj.title,
         rank: rank.trim()
       };
-      narratorsList.push(newNarrator);
-      narratorsMap[cleanId] = newNarrator;
-      narratorsDirty = true;
+
+      genObj.items.push(newNarrator);
+      genObj.dirty = true;
+      const enriched = { ...newNarrator, _genId: genObj.id, _genTitle: genObj.title, _genPath: genObj.path, _tierClass: genObj.tierClass };
+      narratorsList.push(enriched);
+      narratorsMap[cleanId] = enriched;
 
       const current = Array.from(document.querySelectorAll('#isnadEditor .isnad-select')).map(s => s.value);
       current.push(cleanId);
       renderIsnadEditor(current);
-      setStatus(`تمت إضافة الراوي "${name.trim()}" محلياً. سيُحفظ مع الضغط على "حفظ في GitHub".`);
     });
 
     document.getElementById('applyEditBtn').addEventListener('click', () => {
@@ -510,27 +523,34 @@
       if (newBookTitle) syncBookTitleEverywhere(newBookTitle);
 
       const arabicText = document.getElementById('editArabicText').value;
-      const plainRaw = document.getElementById('editPlainText').value;
+      const plainRaw = document.getElementById('editPlainText').value.trim();
+      const plainText = plainRaw || stripDiacritics(arabicText).trim();
+      if (!arabicText.trim() || !plainText) {
+        return alert('يجب إدخال متن الحديث.');
+      }
+
+      const num = Math.max(1, Number(document.getElementById('editNumber').value) || 1);
+      const bookPrefix = currentBookData.book_id || 'book';
+      const existingId = currentBookData.hadiths?.[editingIndex]?.id;
 
       const payload = {
-        number: Number(document.getElementById('editNumber').value) || 1,
+        id: modalMode === 'add' ? `${bookPrefix}_${num}_${Date.now().toString().slice(-4)}` : (existingId || `${bookPrefix}_${num}`),
+        number: num,
         chapter_title: document.getElementById('editChapter').value.trim(),
-        grade: { status: document.getElementById('editGrade').value.trim() || 'unknown' },
-        isnad: Array.from(document.querySelectorAll('#isnadEditor .isnad-select')).map(s => s.value),
+        grade: { status: normalizeGrade(document.getElementById('editGrade').value) },
+        isnad: Array.from(document.querySelectorAll('#isnadEditor .isnad-select')).map(s => s.value).filter(Boolean),
         arabic_text: arabicText,
-        plain_text: plainRaw || stripDiacritics(arabicText)
+        plain_text: plainText
       };
 
       currentBookData.hadiths = currentBookData.hadiths || [];
       if (modalMode === 'add') {
         currentBookData.hadiths.splice(editingIndex, 0, payload);
-        setStatus('تمت إضافة البطاقة محلياً. اضغط "حفظ في GitHub".');
       } else {
         currentBookData.hadiths[editingIndex] = {
           ...(currentBookData.hadiths[editingIndex] || {}),
           ...payload
         };
-        setStatus('تم اعتماد التعديل الكلي محلياً. اضغط "حفظ في GitHub".');
       }
 
       bookDirty = true;
@@ -543,21 +563,22 @@
       try {
         setStatus('جاري حفظ التغييرات في GitHub...');
 
-        if (narratorsDirty) {
-          const narPut = await ghPutJson(
-            'data/narrators/narrators.json',
-            narratorsList,
-            narratorsSha,
-            'Update narrators via admin panel'
-          );
-          narratorsSha = narPut.content.sha;
-          narratorsDirty = false;
+        for (const gen of narratorGenerations) {
+          if (!gen.dirty) continue;
+          const file = await ghGetJson(gen.path);
+          const putRes = await ghPutJson(gen.path, gen.items, file.sha, `Update ${gen.path} via admin panel`);
+          gen.sha = putRes.content.sha;
+          gen.dirty = false;
         }
 
         if (bookDirty) {
           const bookToSave = { ...currentBookData };
           const sha = bookToSave._sha;
           delete bookToSave._sha;
+          delete bookToSave.id;
+          delete bookToSave.author;
+          bookToSave.book_id = bookToSave.book_id || 'book';
+          bookToSave.author_id = bookToSave.author_id || 'unknown';
 
           const bookPut = await ghPutJson(
             currentBookPath,
@@ -585,7 +606,7 @@
           bookDirty = false;
         }
 
-        setStatus('تم حفظ جميع التعديلات في GitHub بنجاح.');
+        setStatus('تم حفظ جميع التغييرات في GitHub بنجاح.');
       } catch (err) {
         setStatus(err.message || 'فشل الحفظ.', true);
       }
