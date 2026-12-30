@@ -1,20 +1,12 @@
-# Hadith Reference (Open Data)
+# مرجع الحديث النبوي
 
-> [النسخة العربية (Arabic Version)](README.ar.md)
+قاعدة بيانات مفتوحة المصدر للأحاديث النبوية والأسانيد وتراجم الرواة، منشورة عبر GitHub Pages.
 
-An open-source, structured database of Prophetic Hadiths, narrators (Isnad), and classical Hadith books. Built with English keys/schemas for seamless integration across apps, APIs, and research tools, while preserving the original authentic Arabic texts.
-
-## Goals
-- Provide clean, machine-readable JSON datasets for Hadith collections.
-- Map chains of narration (Isnad) to verified narrator biographies (`narrators`).
-- Separate diacritized (`arabic_text`) and plain (`plain_text`) texts for accurate search and indexing.
-
-## Repository Structure
-```text
-hadith-reference/
-├── data/
-│   ├── books/          # Hadith collections (e.g., bukhari.json)
-│   └── narrators/      # Narrator biographies (e.g., narrators.json)
-├── schemas/            # JSON validation schemas
-├── README.md
-└── README.ar.md
+## بنية الملفات
+- `index.html` — واجهة العرض الرئيسية مع البحث والتحكم بالتشكيل والنافذة المنبثقة للراوي.
+- `narrator.html` — صفحة الترجمة الكاملة للراوي وسلسلة الإسناد.
+- `admin.html` — لوحة الإدارة (قائمة `⋮` للتعديل/الإضافة/الحذف الكلي والضمني والحفظ عبر GitHub API).
+- `styles.css` — التنسيق المتجاوب للهاتف والحاسوب.
+- `js/narrators-loader.js` — تحميل تراجم الرواة من ملفات الأجيال مع دعم احتياطي لـ `narrators.json`.
+- `data/books/` — فهرس الكتب وملفات الأحاديث.
+- `data/narrators/` — فهرس الأجيال (`index.json`) وملفات الرواة المستقلة لكل جيل.
