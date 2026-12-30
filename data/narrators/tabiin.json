@@ -1,0 +1,26 @@
+[
+  {
+    "id": "alqamah_ibn_waqqas",
+    "short_name": "علقمة",
+    "name": "علقمة بن وقاص الليثي المدني",
+    "kunya": "أبو علي",
+    "generation": "التابعون",
+    "rank": "ثقة فقيه",
+    "death_year_hijri": 41,
+    "teachers": ["عمر بن الخطاب"],
+    "students": ["محمد بن إبراهيم التيمي"],
+    "sources": ["صحيح البخاري", "صحيح مسلم"]
+  },
+  {
+    "id": "muhammad_ibn_ibrahim_al_taymi",
+    "short_name": "محمد التيمي",
+    "name": "محمد بن إبراهيم بن الحارث التيمي",
+    "kunya": "أبو عبد الله",
+    "generation": "التابعون",
+    "rank": "ثقة",
+    "death_year_hijri": 120,
+    "teachers": ["علقمة بن وقاص"],
+    "students": ["يحيى بن سعيد الأنصاري"],
+    "sources": ["صحيح البخاري", "صحيح مسلم"]
+  }
+]
