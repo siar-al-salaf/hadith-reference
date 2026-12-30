@@ -38,6 +38,6 @@
     { "id": "jami_al_ulum", "title": "جامع العلوم والحكم لابن رجب", "path": "data/books/jami_al_ulum.json", "hadith_count": 0 },
     { "id": "sahifah_hammam", "title": "صحيفة همام بن منبه", "path": "data/books/sahifah_hammam.json", "hadith_count": 0 },
     { "id": "sharh_maani_al_athar", "title": "شرح معاني الآثار للطحاوي", "path": "data/books/sharh_maani_al_athar.json", "hadith_count": 0 },
-    { "id": "sharh_mushkil_al_athar", "title": "شرح مشكل الآثار للطحاوي", "path": "data/books/sharh_mushkil_al_athar.json", "hadith_count": 0 },
+    { "id": "sharh_mushkil_al_athar", "title": "شرح مشكل الآثار للطحاوي", "path": "data/books/sharh_mushkil_al_athar.json", "hadith_count": 0 }
   ]
 }
