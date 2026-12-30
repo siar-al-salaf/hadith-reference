@@ -1,13 +1,43 @@
+ 
 {
-  "updated_at": "2026-12-29",
   "books": [
-    {
-      "book_id": "bukhari",
-      "title": "الجامع المسند الصحيح المختصر من أمور رسول الله صلى الله عليه وسلم وسننه وأيامه (صحيح البخاري)",
-      "author_id": "al_bukhari",
-      "path": "data/books/bukhari.json",
-      "hadith_count": 2,
-      "status": "sample"
-    }
+    { "id": "bukhari", "title": "صحيح البخاري", "path": "data/books/bukhari.json", "hadith_count": 1 },
+    { "id": "muslim", "title": "صحيح مسلم", "path": "data/books/muslim.json", "hadith_count": 0 },
+    { "id": "abu_dawud", "title": "سنن أبي داود", "path": "data/books/abu_dawud.json", "hadith_count": 0 },
+    { "id": "tirmidhi", "title": "جامع الترمذي", "path": "data/books/tirmidhi.json", "hadith_count": 0 },
+    { "id": "nasai", "title": "سنن النسائي الكبرى", "path": "data/books/nasai.json", "hadith_count": 0 },
+    { "id": "nasai_sughra", "title": "المجتبى من السنن (النسائي الصغرى)", "path": "data/books/nasai_sughra.json", "hadith_count": 0 },
+    { "id": "ibn_majah", "title": "سنن ابن ماجه", "path": "data/books/ibn_majah.json", "hadith_count": 0 },
+    { "id": "muwatta_malik", "title": "موطأ مالك", "path": "data/books/muwatta_malik.json", "hadith_count": 0 },
+    { "id": "musnad_ahmad", "title": "مسند الإمام أحمد", "path": "data/books/musnad_ahmad.json", "hadith_count": 0 },
+    { "id": "darimi", "title": "سنن الدارمي", "path": "data/books/darimi.json", "hadith_count": 0 },
+    { "id": "daraqutni", "title": "سنن الدارقطني", "path": "data/books/daraqutni.json", "hadith_count": 0 },
+    { "id": "bayhaqi_kubra", "title": "السنن الكبرى للبيهقي", "path": "data/books/bayhaqi_kubra.json", "hadith_count": 0 },
+    { "id": "bayhaqi_sughra", "title": "السنن الصغرى للبيهقي", "path": "data/books/bayhaqi_sughra.json", "hadith_count": 0 },
+    { "id": "ibn_hibban", "title": "صحيح ابن حبان", "path": "data/books/ibn_hibban.json", "hadith_count": 0 },
+    { "id": "mustadrak_hakim", "title": "المستدرك على الصحيحين للحاكم", "path": "data/books/mustadrak_hakim.json", "hadith_count": 0 },
+    { "id": "ibn_khuzaymah", "title": "صحيح ابن خزيمة", "path": "data/books/ibn_khuzaymah.json", "hadith_count": 0 },
+    { "id": "musannaf_abd_al_razzaq", "title": "مصنف عبد الرزاق", "path": "data/books/musannaf_abd_al_razzaq.json", "hadith_count": 0 },
+    { "id": "musannaf_ibn_abi_shaybah", "title": "مصنف ابن أبي شيبة", "path": "data/books/musannaf_ibn_abi_shaybah.json", "hadith_count": 0 },
+    { "id": "musnad_abu_yawud_tayalisi", "title": "مسند أبي داود الطيالسي", "path": "data/books/musnad_abu_yawud_tayalisi.json", "hadith_count": 0 },
+    { "id": "musnad_humaydi", "title": "مسند الحميدي", "path": "data/books/musnad_humaydi.json", "hadith_count": 0 },
+    { "id": "musnad_bazzar", "title": "مسند البزار", "path": "data/books/musnad_bazzar.json", "hadith_count": 0 },
+    { "id": "musnad_abu_yala", "title": "مسند أبي يعلى الموصلي", "path": "data/books/musnad_abu_yala.json", "hadith_count": 0 },
+    { "id": "mujam_kabir", "title": "المعجم الكبير للطبراني", "path": "data/books/mujam_kabir.json", "hadith_count": 0 },
+    { "id": "mujam_awsat", "title": "المعجم الأوسط للطبراني", "path": "data/books/mujam_awsat.json", "hadith_count": 0 },
+    { "id": "mujam_saghir", "title": "المعجم الصغير للطبراني", "path": "data/books/mujam_saghir.json", "hadith_count": 0 },
+    { "id": "hilyat_al_awliya", "title": "حلية الأولياء لأبي نعيم", "path": "data/books/hilyat_al_awliya.json", "hadith_count": 0 },
+    { "id": "shuab_al_iman", "title": "شعب الإيمان للبيهقي", "path": "data/books/shuab_al_iman.json", "hadith_count": 0 },
+    { "id": "adab_al_mufrad", "title": "الأدب المفرد للبخاري", "path": "data/books/adab_al_mufrad.json", "hadith_count": 0 },
+    { "id": "shamail_tirmidhi", "title": "الشمائل المحمدية للترمذي", "path": "data/books/shamail_tirmidhi.json", "hadith_count": 0 },
+    { "id": "riyad_al_salihin", "title": "رياض الصالحين للنووي", "path": "data/books/riyad_al_salihin.json", "hadith_count": 0 },
+    { "id": "bulugh_al_maram", "title": "بلوغ المرام لابن حجر", "path": "data/books/bulugh_al_maram.json", "hadith_count": 0 },
+    { "id": "muntaqa_al_akhbar", "title": "المنتقى من أخبار المصطفى للمجد ابن تيمية", "path": "data/books/muntaqa_al_akhbar.json", "hadith_count": 0 },
+    { "id": "mishkat_al_masabih", "title": "مشكاة المصابيح للتبريزي", "path": "data/books/mishkat_al_masabih.json", "hadith_count": 0 },
+    
+    { "id": "jami_al_ulum", "title": "جامع العلوم والحكم لابن رجب", "path": "data/books/jami_al_ulum.json", "hadith_count": 0 },
+    { "id": "sahifah_hammam", "title": "صحيفة همام بن منبه", "path": "data/books/sahifah_hammam.json", "hadith_count": 0 },
+    { "id": "sharh_maani_al_athar", "title": "شرح معاني الآثار للطحاوي", "path": "data/books/sharh_maani_al_athar.json", "hadith_count": 0 },
+    { "id": "sharh_mushkil_al_athar", "title": "شرح مشكل الآثار للطحاوي", "path": "data/books/sharh_mushkil_al_athar.json", "hadith_count": 0 },
   ]
 }
