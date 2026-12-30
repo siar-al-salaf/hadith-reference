@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ترجمة الراوي — مرجع الحديث النبوي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 id="narratorName">ترجمة الراوي</h1>
+      <p id="narratorSubtitle">صفحة تفصيلية للراوي وسلسلة الإسناد والأحاديث المروية</p>
+    </header>
+
+    <div class="controls" style="grid-template-columns: 1fr auto;">
+      <a href="index.html" class="toggle-btn" style="text-align:center;text-decoration:none;">← العودة إلى الأحاديث</a>
+      <button id="tashkeelBtn" class="toggle-btn active" type="button">التشكيل: مفعّل</button>
+    </div>
+
+    <section id="bioCard" class="card">
+      <div class="empty">جاري التحميل...</div>
+    </section>
+
+    <section id="chainCard" class="card" style="display:none;">
+      <div class="card-head">
+        <div class="meta" id="chainTitle">سلسلة الإسناد الكاملة لهذا الحديث</div>
+      </div>
+      <div id="chainList" class="isnad" style="margin-bottom:0;"></div>
+    </section>
+
+    <section id="narratedCard" class="card" style="display:none;">
+      <div class="card-head">
+        <div class="meta" id="narratedTitle">الأحاديث المروية عن الراوي في الكتاب الحالي</div>
+        <span class="badge" id="narratedCount">0</span>
+      </div>
+      <div id="narratedList"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { loadAllNarrators, getNarratorTierClass } from './js/narrators-loader.js';
+
+    let currentBookData = null;
+    let currentNarratorId = '';
+    let narratorsMap = {};
+    let showTashkeel = true;
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function stripDiacritics(text = '') {
+      return text.replace(/[\u064B-\u065F\u0670]/g, '');
+    }
+
+    function renderNarratedHadiths() {
+      const card = document.getElementById('narratedCard');
+      const listEl = document.getElementById('narratedList');
+      const countEl = document.getElementById('narratedCount');
+      const titleEl = document.getElementById('narratedTitle');
+
+      if (!currentBookData || !Array.isArray(currentBookData.hadiths)) {
+        card.style.display = 'none';
+        return;
+      }
+
+      const matches = currentBookData.hadiths.filter(h =>
+        Array.isArray(h.isnad) && h.isnad.includes(currentNarratorId)
+      );
+
+      if (currentBookData.title) {
+        titleEl.textContent = `الأحاديث المروية في: ${currentBookData.title}`;
+      }
+      countEl.textContent = `${matches.length} حديث`;
+
+      if (matches.length === 0) {
+        listEl.innerHTML = '<div class="empty">لا توجد أحاديث مسجلة لهذا الراوي في الكتاب الحالي.</div>';
+        card.style.display = 'block';
+        return;
+      }
+
+      listEl.innerHTML = matches.map(h => {
+        const text = showTashkeel
+          ? (h.arabic_text || '')
+          : (h.plain_text || stripDiacritics(h.arabic_text || ''));
+        const roleLabel = h.isnad[0] === currentNarratorId ? 'الراوي الأول' : 'ضمن السند';
+
+        return `
+          <article class="card" style="margin-bottom:12px;">
+            <div class="card-head">
+              <div class="meta">حديث رقم ${escapeHtml(h.number)}${h.chapter_title ? ` — ${escapeHtml(h.chapter_title)}` : ''}</div>
+              <span class="badge">${escapeHtml(roleLabel)}</span>
+            </div>
+            <p class="hadith-text">${escapeHtml(text)}</p>
+          </article>
+        `;
+      }).join('');
+
+      card.style.display = 'block';
+    }
+
+    async function loadPage() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      const hadithNum = params.get('hadith');
+      const bookPath = params.get('book');
+
+      currentNarratorId = id || '';
+      const bioCard = document.getElementById('bioCard');
+
+      if (!id) {
+        bioCard.innerHTML = '<div class="empty">لم يتم تحديد راوٍ.</div>';
+        return;
+      }
+
+      const toggleBtn = document.getElementById('tashkeelBtn');
+      toggleBtn.addEventListener('click', () => {
+        showTashkeel = !showTashkeel;
+        toggleBtn.classList.toggle('active', showTashkeel);
+        toggleBtn.textContent = showTashkeel ? 'التشكيل: مفعّل' : 'التشكيل: مخفي';
+        renderNarratedHadiths();
+      });
+
+      try {
+        const loaded = await loadAllNarrators();
+        narratorsMap = loaded.map;
+
+        const n = narratorsMap[id];
+        if (id === 'prophet_muhammad') {
+          document.getElementById('narratorName').textContent = n?.short_name || 'رسول الله ﷺ';
+          document.getElementById('narratorSubtitle').textContent = n?.name || 'خاتم الأنبياء والمرسلين ﷺ';
+          bioCard.innerHTML = `
+            <div class="bio-row"><span class="bio-label">الكنية:</span> ${escapeHtml(n?.kunya || 'أبو القاسم')}</div>
+            <div class="bio-row"><span class="bio-label">الرتبة:</span> ${escapeHtml(n?.rank || 'خاتم الأنبياء والمرسلين')}</div>
+            <div class="bio-row"><span class="bio-label">المصادر:</span> ${escapeHtml((n?.sources || ['القرآن الكريم', 'الكتب الستة']).join('، '))}</div>
+          `;
+        } else if (!n) {
+          document.getElementById('narratorName').textContent = id;
+          bioCard.innerHTML = `<div class="empty">لا توجد ترجمة مسجلة للمعرّف: <code>${escapeHtml(id)}</code></div>`;
+        } else {
+          document.getElementById('narratorName').textContent = n.name || id;
+          document.getElementById('narratorSubtitle').textContent = n._genTitle || n.generation || 'ترجمة راوٍ';
+          const death = n.death_year_hijri ? `${n.death_year_hijri} هـ` : 'غير مذكور';
+          const sources = Array.isArray(n.sources) && n.sources.length ? n.sources.join('، ') : 'غير مذكور';
+          const teachers = Array.isArray(n.teachers) && n.teachers.length ? n.teachers.join('، ') : 'غير مذكور';
+          const students = Array.isArray(n.students) && n.students.length ? n.students.join('، ') : 'غير مذكور';
+
+          bioCard.innerHTML = `
+            <div class="bio-row"><span class="bio-label">الاسم المختصر:</span> ${escapeHtml(n.short_name || '—')}</div>
+            <div class="bio-row"><span class="bio-label">الكنية:</span> ${escapeHtml(n.kunya || '—')}</div>
+            <div class="bio-row"><span class="bio-label">الوفاة:</span> ${escapeHtml(death)}</div>
+            <div class="bio-row"><span class="bio-label">الطبقة / الجيل:</span> ${escapeHtml(n._genTitle || n.generation || '—')}</div>
+            <div class="bio-row"><span class="bio-label">الرتبة:</span> ${escapeHtml(n.rank || '—')}</div>
+            <div class="bio-row"><span class="bio-label">الشيوخ:</span> ${escapeHtml(teachers)}</div>
+            <div class="bio-row"><span class="bio-label">التلاميذ:</span> ${escapeHtml(students)}</div>
+            <div class="bio-row"><span class="bio-label">المصادر:</span> ${escapeHtml(sources)}</div>
+          `;
+        }
+
+        if (bookPath) {
+          const bookRes = await fetch(bookPath, { cache: 'no-store' });
+          if (bookRes.ok) {
+            currentBookData = await bookRes.json();
+
+            if (hadithNum) {
+              const hadith = (currentBookData.hadiths || []).find(
+                h => String(h.number) === String(hadithNum)
+              );
+              if (hadith && Array.isArray(hadith.isnad) && hadith.isnad.length > 0) {
+                const chainCard = document.getElementById('chainCard');
+                const chainTitle = document.getElementById('chainTitle');
+                const chainList = document.getElementById('chainList');
+                chainTitle.textContent = `سلسلة الإسناد الكاملة للحديث رقم ${hadith.number}`;
+
+                chainList.innerHTML = hadith.isnad.map((rid, idx) => {
+                  const rn = narratorsMap[rid];
+                  const rname = rn?.short_name || rn?.name || rid;
+                  const tier = getNarratorTierClass(rid, rn);
+                  const sep = idx < hadith.isnad.length - 1 ? '<span class="arrow">←</span>' : '';
+                  const link = `narrator.html?id=${encodeURIComponent(rid)}&hadith=${encodeURIComponent(hadithNum)}&book=${encodeURIComponent(bookPath)}`;
+                  return `<a class="narrator-link ${tier}" href="${link}" style="text-decoration:none;" title="${escapeHtml(rn?.name || rid)}">${escapeHtml(rname)}</a>${sep}`;
+                }).join('');
+                chainCard.style.display = 'block';
+              }
+            }
+
+            renderNarratedHadiths();
+          }
+        }
+      } catch {
+        bioCard.innerHTML = '<div class="empty">تعذر تحميل بيانات الراوي.</div>';
+      }
+    }
+
+    loadPage();
+  </script>
+</body>
+</html>
